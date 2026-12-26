@@ -1,0 +1,51 @@
+"""Verify the public release without installing the game or loading the DLL."""
+
+import hashlib
+import io
+import os
+import urllib.request
+import xml.etree.ElementTree as ET
+import zipfile
+from pathlib import Path
+
+BASE = "https://github.com/PiesP/probably-stolen-korean/releases"
+TAG = "v0.8.5"
+SHA256 = "a7fcd5a7c3e54e58c0f7924d6b69ef9dbd39c2c5c81e458bb163cb02106dc3c9"
+MOD = "ProbablyStolenKorean"
+
+
+def download(name):
+    with urllib.request.urlopen(f"{BASE}/download/{TAG}/{name}", timeout=30) as response:
+        return response.read(4 * 1024 * 1024)
+
+
+def verify(data, sums):
+    name = f"{MOD}-{TAG}.zip"
+    if sums != f"{SHA256}  {name}\n".encode() or hashlib.sha256(data).hexdigest() != SHA256:
+        raise ValueError("Release checksum mismatch")
+    with zipfile.ZipFile(io.BytesIO(data)) as package:
+        expected = [f"{MOD}/{MOD}.dll", f"{MOD}/manifest.xml", "README.ko.txt"]
+        if sorted(package.namelist()) != sorted(expected) or package.testzip():
+            raise ValueError("Unexpected archive contents")
+        root = ET.fromstring(package.read(expected[1]))
+        if (
+            root.findtext("ID") != "piesp_probably_stolen_korean"
+            or root.findtext("ModVersion") != TAG[1:]
+            or root.findtext("GameVersions/Version") != "1.0.2.2"
+            or root.findtext("Assemblies/Assembly") != f"{MOD}.dll"
+            or root.findall("Capabilities/*")
+            or root.findall("Prerequisites/*")
+        ):
+            raise ValueError("Manifest contract changed")
+        guide = package.read("README.ko.txt").decode()
+        if name not in guide or "AI" not in guide:
+            raise ValueError("Missing installation details")
+
+
+if __name__ == "__main__":
+    if os.getenv("GITHUB_EVENT_NAME") == "release" and os.getenv("GITHUB_REF_NAME") != TAG:
+        raise SystemExit("Review the new release pin")
+    if f"]({BASE}/tag/{TAG})" not in Path("README.md").read_text():
+        raise SystemExit("README release link mismatch")
+    verify(download(f"{MOD}-{TAG}.zip"), download("SHA256SUMS.txt"))
+    print(f"Verified {TAG} SHA-256 {SHA256}")
