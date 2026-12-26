@@ -1,8 +1,19 @@
 # Probably Stolen 비공식 한국어 모드
 
-Windows용 Steam 게임 Probably Stolen의 한국어 모드 배포 저장소입니다.
+Windows용 Steam 게임 Probably Stolen의 메뉴, 아이템, 특전, 인물 대화 등 7,438개 항목을 한국어로 번역했습니다. 별도의 모드 로더나 프레임워크는 필요하지 않습니다.
 
-**배포 준비 중입니다.** 아직 공개된 설치 파일은 없습니다. 배포가 시작되면 [GitHub Releases](https://github.com/PiesP/probably-stolen-korean/releases)에서 설치용 ZIP과 설치·업데이트 안내를 확인할 수 있습니다. GitHub의 **Code → Download ZIP**에는 모드가 들어 있지 않습니다.
+## 다운로드 및 설치
+
+**[v0.8.5 정식 버전과 설치·업데이트 안내](https://github.com/PiesP/probably-stolen-korean/releases/tag/v0.8.5)**
+
+게임 버전 **1.0.2.2 (102-REV2)**에서 검증했습니다. 다른 본편 번역 모드와 함께 사용하지 마세요.
+
+1. 위 링크의 **Assets**에서 `ProbablyStolenKorean-v0.8.5.zip`과 `SHA256SUMS.txt`를 받아 안내에 따라 파일을 확인하세요. **Code → Download ZIP**과 **Source code**에는 설치용 모드가 없습니다.
+2. 게임을 종료하고 압축을 푼 뒤 `ProbablyStolenKorean` 폴더만 게임 폴더의 `Mods` 안에 복사하세요.
+3. **Mods → Probably Stolen Korean (PiesP)**에서 출처와 신뢰 안내를 검토하고 신뢰할 때만 **Activate**를 선택하세요.
+4. 게임을 완전히 종료했다가 다시 실행하고 메인 메뉴 오른쪽 위 언어 목록 맨 아래에서 **한국어**를 선택하세요.
+
+**업데이트나 삭제 전에는 먼저 English로 전환하세요.** 업데이트할 때는 게임을 종료하고 기존 모드 폴더를 Mods 밖에 백업한 뒤 새 폴더로 교체하세요.
 
 ## 게임 화면
 
@@ -21,4 +32,4 @@ Windows용 Steam 게임 Probably Stolen의 한국어 모드 배포 저장소입�
 
 ## AI 사용 안내
 
-개발, 번역, 검수, 테스트와 문서 작성에 OpenAI Codex를 사용했습니다. 현재 번역은 사람의 감수를 마치지 않은 초안입니다. 게임 실행 중에는 AI를 사용하지 않습니다.
+개발, 번역, 검수, 테스트와 문서 작성에 AI를 사용했습니다.
