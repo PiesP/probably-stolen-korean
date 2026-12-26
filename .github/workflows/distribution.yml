@@ -22,5 +22,11 @@ jobs:
           persist-credentials: false
       - name: Check public files and Korean reporting forms
         run: ruby .github/check-pages.rb
+      - name: Check build script and synthetic translation pipeline
+        run: |
+          bash -n tools/build.sh
+          python3 -B -m unittest discover -s tests -v
+      - name: Compile generated catalog without game files
+        run: bash tools/check-generated.sh
       - name: Verify the published package without executing it
         run: python3 .github/check-release.py

@@ -1,15 +1,41 @@
 require 'yaml'
+require 'open3'
 
 forms = '.github/ISSUE_TEMPLATE'
 expected = %w[
+  LICENSE NOTICE.md CONTRIBUTING.md .gitignore
+  docs/README.ko.txt docs/github-release.ko.md mod/manifest.xml
+  src/PanelText.cs src/ModEntry.cs
+  tools/build.sh tools/check-generated.sh tools/catalog.py tools/update.py tools/package.py tools/smoke.py
+  tests/test_build.py tests/test_source.py tests/test_update.py tests/test_package.py
   README.md screenshots/01-news.jpg screenshots/02-trade.jpg
   .github/check-pages.rb .github/check-release.py .github/workflows/distribution.yml
   .github/ISSUE_TEMPLATE/config.yml .github/ISSUE_TEMPLATE/mod.yml
   .github/ISSUE_TEMPLATE/translation.yml
 ]
-files = IO.popen(%w[git ls-files -z], &:read).split("\0")
+def git(*args)
+  output, status = Open3.capture2('git', *args)
+  abort 'Unable to inspect index' unless status.success?
+  output
+end
+
+files = git('ls-files', '-z').split("\0")
 abort 'Unexpected distribution tree' unless files.sort == expected.sort
-files.each { |p| abort "Invalid file: #{p}" unless File.file?(p) && !File.symlink?(p) }
+files.each do |path|
+  abort "Invalid file: #{path}" unless File.file?(path) && !File.symlink?(path)
+  mode = git('ls-files', '-s', '--', path).split.first
+  abort "Unexpected mode at #{path}" unless %w[100644 100755].include?(mode)
+  next if path.end_with?('.jpg')
+
+  data = git('show', ":#{path}")
+  abort "Invalid public text at #{path}" unless data.valid_encoding? && !data.include?("\0") &&
+    data.bytesize <= 65536 && !data.start_with?('MZ', 'UnityFS', "PK\x03\x04")
+  if data.match?(/"sourceHash"\s*:\s*"[0-9a-f]{64}"|"label\d+"\s*:\s*"/) ||
+     data.match?(/^internal static class Catalog\s*\{/) ||
+     (path == 'src/PanelText.cs' && data.match?(/[가-힣]/))
+    abort "Private data at #{path}"
+  end
+end
 
 readme = File.read('README.md')
 abort 'Missing disclosure' unless readme.include?('개발, 번역, 검수, 테스트와 문서 작성에 AI를 사용했습니다.')
