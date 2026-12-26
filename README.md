@@ -4,16 +4,28 @@ Windows용 Steam 게임 Probably Stolen의 메뉴, 아이템, 특전, 인물 대
 
 ## 다운로드 및 설치
 
-**[v0.8.5 정식 버전과 설치·업데이트 안내](https://github.com/PiesP/probably-stolen-korean/releases/tag/v0.8.5)**
+게임 버전 **1.0.2.2 (102-REV2)**에서 확인했습니다. **창작마당 구독과 수동 설치 중 한 가지만 선택하세요.** 다른 본편 번역 모드와 함께 사용하지 마세요.
 
-게임 버전 **1.0.2.2 (102-REV2)**에서 검증했습니다. 다른 본편 번역 모드와 함께 사용하지 마세요.
+### Steam 창작마당 구독
 
-1. 위 링크의 **Assets**에서 `ProbablyStolenKorean-v0.8.5.zip`과 `SHA256SUMS.txt`를 받아 안내에 따라 파일을 확인하세요. **Code → Download ZIP**과 **Source code**에는 설치용 모드가 없습니다.
-2. 게임을 종료하고 압축을 푼 뒤 `ProbablyStolenKorean` 폴더만 게임 폴더의 `Mods` 안에 복사하세요.
-3. **Mods → Probably Stolen Korean (PiesP)**에서 출처와 신뢰 안내를 검토하고 신뢰할 때만 **Activate**를 선택하세요.
-4. 게임을 완전히 종료했다가 다시 실행하고 메인 메뉴 오른쪽 위 언어 목록 맨 아래에서 **한국어**를 선택하세요.
+1. 수동 설치본을 쓰고 있다면 먼저 **English**로 전환하고 **Mods**에서 기존 모드를 비활성화한 뒤 게임을 종료하세요. 게임 폴더의 `Mods\ProbablyStolenKorean`을 `Mods` 밖으로 옮겨 백업하세요. 그대로 두면 수동 설치본이 우선 적용됩니다.
+2. 게임을 종료한 상태에서 [Steam 창작마당에서 한국어 모드 구독하기](https://steamcommunity.com/sharedfiles/filedetails/?id=3863490224)를 열어 **구독**을 누르세요.
+3. Steam 다운로드가 끝나면 게임을 실행하고 **Mods**에서 Steam 아이콘이 있는 **Probably Stolen Korean (PiesP)**을 선택하세요.
 
-**업데이트나 삭제 전에는 먼저 English로 전환하세요.** 업데이트할 때는 게임을 종료하고 기존 모드 폴더를 Mods 밖에 백업한 뒤 새 폴더로 교체하세요.
+### GitHub 수동 설치
+
+1. [v0.8.5 정식 버전과 설치·업데이트 안내](https://github.com/PiesP/probably-stolen-korean/releases/tag/v0.8.5)의 **Assets**에서 `ProbablyStolenKorean-v0.8.5.zip`과 `SHA256SUMS.txt`를 받아 파일을 확인하세요. **Source code**에는 설치용 모드가 없습니다.
+2. 게임을 종료하고 압축을 푼 뒤 `ProbablyStolenKorean` 폴더만 게임 폴더의 `Mods` 안에 복사하세요. 게임을 실행하고 **Mods → Probably Stolen Korean (PiesP)**을 선택하세요.
+
+### 활성화와 언어 선택
+
+1. 실행 코드가 포함되어 있습니다. 출처와 권한 안내를 검토하고 신뢰할 때만 **Activate**를 선택하세요. 차단되면 중단하세요. 개발자 모드는 필요하지 않습니다.
+2. 게임을 완전히 종료했다가 다시 실행하고 메인 메뉴 오른쪽 위 언어 목록 맨 아래에서 **한국어**를 선택하세요.
+
+### 업데이트와 삭제
+
+- 창작마당 구독본은 Steam 업데이트가 끝난 후 게임을 다시 실행하세요. 신뢰 승인을 다시 요청하면 변경 내용과 권한을 확인하세요.
+- 구독 해제, 수동 업데이트 또는 삭제 전에는 먼저 **English**로 바꾸고 모드를 비활성화한 뒤 게임을 종료하세요. 구독본은 창작마당에서 구독을 해제하세요. 수동 설치본은 기존 폴더를 `Mods` 밖에 백업하고 업데이트할 때만 새 폴더를 복사하세요.
 
 ## 게임 화면
 
@@ -40,5 +52,5 @@ Windows용 Steam 게임 Probably Stolen의 메뉴, 아이템, 특전, 인물 대
 번역 데이터, 게임 원본과 스크린샷은 적용 대상에서 제외합니다. [권리 안내](NOTICE.md)를 참고하세요.
 
 번역 작업 파일은 공개하지 않습니다. 소스만으로는 정식 번역판을 만들 수 없으므로
-게임에서 사용할 때는 위의 정식 배포 파일을 받으세요. 코드 검증 및 기여 방법은
+게임에서 사용할 때는 위의 설치 방법을 따르세요. 코드 검증 및 기여 방법은
 [개발 안내](CONTRIBUTING.md)에 정리했습니다.
