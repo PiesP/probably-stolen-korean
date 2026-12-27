@@ -10,7 +10,7 @@ from pathlib import Path
 
 BASE = "https://github.com/PiesP/probably-stolen-korean/releases"
 TAG = "v0.8.7"
-SHA256 = "f8206c8298992ec0c34512f52ceda832d768ec40edf24f7b6b28c61cfa423b81"
+SHA256 = "ba61cab1c5a6a9d9b5b82e8afdb72ceb30e3ee92f3038ab85a70fb39c427da4d"
 MOD = "ProbablyStolenKorean"
 GAME_VERSION = "1.0.2.2"
 # During rollout only, replace LIVE with the previous published tuple.
