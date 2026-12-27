@@ -40,15 +40,23 @@ The maintainer candidate workflow generates the snapshot and its
 the mod. Review both files in the release PR. The snapshot follows the
 manifest version, which can be ahead of the live download during rollout.
 Run the Ruby check with all intended changes staged. It checks the staged
-version, digest, schema, counts, markup and reviewed Latin fragments. Never
-regenerate the digest by hand to clear an error.
+version, digest, schema, counts, markup and reviewed Latin fragments.
+A separate fingerprint binds table names, keys, IDs and source hashes.
+Review it against the installed game when a game update changes these
+bindings. Recheck screenshot provenance before changing an image pin.
+Never regenerate a digest by hand to clear an error.
 
 Before pushing, run the full local candidate check with pinned game data.
 It compares the entire export with the working records, checks source
 fingerprints and formatting, and screens the package for English source
-phrases and embedded assets. Only the reviewed runtime UI matchers are
-exempt from the source phrase check in the DLL. Review new names, units,
-markup and legitimate unchanged labels individually. Public CI cannot
+phrases and embedded assets. The local check reads managed string literals
+without loading the mod. It compares normalized words, allowing the exact
+UI matchers, runtime identifiers, neutral formats and reviewed common words
+in context. Review new names, units and legitimate unchanged labels
+individually. ZIP checks reject extra data. Resource checks expect the
+Roslyn version record and screen for known file headers, including common
+Base64 and hex forms. Review the staged files and release contents as well.
+These checks cannot recognize every transformation of an asset. Public CI cannot
 compare against a private game installation. A checksum alone cannot
 detect an unsafe export with a newly computed checksum.
 

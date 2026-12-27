@@ -1,4 +1,5 @@
 require 'yaml'
+require 'digest'
 require 'open3'
 
 forms = '.github/ISSUE_TEMPLATE'
@@ -20,6 +21,10 @@ def git(*args)
   output
 end
 
+screenshots = {
+  'screenshots/01-news.jpg' => '1cacc8c33c212072a2af27d146c43b0695182ee387522a2500df0061bcebf5f9',
+  'screenshots/02-trade.jpg' => 'daabc4b8fc1aec83d8d1adc2be9f487ba73b6ef6ea258d1bb2eea4944e55781b'
+}
 files = git('ls-files', '-z').split("\0")
 abort 'Unexpected distribution tree' unless files.sort == expected.sort
 files.each do |path|
@@ -28,7 +33,10 @@ files.each do |path|
   abort "Unexpected mode at #{path}" unless %w[100644 100755].include?(mode)
   data = git('show', ":#{path}")
   abort "Unstaged changes at #{path}" unless File.binread(path) == data.b
-  next if path.end_with?('.jpg')
+  if path.end_with?('.jpg')
+    abort "Review changed screenshot at #{path}" unless Digest::SHA256.hexdigest(data) == screenshots.fetch(path)
+    next
+  end
 
   next if path == 'catalog/ko.json'
 

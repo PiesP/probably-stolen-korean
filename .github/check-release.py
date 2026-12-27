@@ -32,12 +32,13 @@ def verify(data, sums):
         or hashlib.sha256(data).hexdigest() != SHA256
     ):
         raise ValueError("Release checksum mismatch")
-    from tools.assets import check_assets
+    from tools.assets import check_archive, check_assets
 
     with zipfile.ZipFile(io.BytesIO(data)) as package:
         expected = [f"{MOD}/{MOD}.dll", f"{MOD}/manifest.xml", "README.ko.txt"]
         if sorted(package.namelist()) != sorted(expected) or package.testzip():
             raise ValueError("Unexpected archive contents")
+        check_archive(package, len(data))
         check_assets({name: package.read(name) for name in expected})
         root = ET.fromstring(package.read(expected[1]))
         if (

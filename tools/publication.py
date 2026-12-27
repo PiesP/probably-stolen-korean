@@ -3,20 +3,22 @@
 import hashlib
 import json
 import re
+import struct
 import subprocess
 import unicodedata
 import xml.etree.ElementTree as ET
 
 from tools import catalog
-from tools.assets import DLL_PATH
+from tools.assets import DLL_PATH, encoded_text_asset, managed_metadata
 
 # Reviewed names, units, keyboard labels and abbreviations. Review new Latin
 # fragments explicitly, including English appended to otherwise Korean text.
 _REVIEWED_WORDS = """A AFP AI APDS Alt C Ctrl D DLL DNA EDC EMG ESSENCE Esc FPS GP H
 HIVEMIND HydraTech I IGN II III IV IX L LED Linux M MBS MNSL MSG Mk Mods N O P
 PEAT RNR S SR SYNC Space Steam Tab UI WLD X ZHS Zapsplat g in kJ kcal mL ml mm
-mod n scan tinyBuild ul x"""
-LATIN = set(_REVIEWED_WORDS.split()) | {
+mod n scan tinyBuild ul x Shift Enter Spacebar Backspace MB GB KB HP"""
+LATIN = set(_REVIEWED_WORDS.split())
+NAMES = {
     "Bowen Peng",
     "HIVEMIND AR",
     "Probably Stolen",
@@ -50,39 +52,61 @@ NEUTRAL = {
 MATCHERS = "2909675a60ea1cf2a65b4ce1e472674aedb6889bc8b8f61e7aefc7cc606cc260"
 
 
+def neutral(text):
+    # Numeric readouts and placeholder-only strings need no Korean letter.
+    display = catalog.TOKEN.sub(lambda m: "0" if m[0].startswith("{") else "", text)
+    return text in NEUTRAL or bool(
+        re.fullmatch(
+            r"[\d\s.,:;!?…%+×/()\[\]−–-]+(?:kcal|mm|mL|ml|kg|MB|GB|HP)?", display
+        )
+        and re.search(r"\d|[!?…]", display)
+    )
+
+
 def check_text(text):
-    if not isinstance(text, str) or catalog.signature(text) is None:
+    signature = catalog.signature(text) if isinstance(text, str) else None
+    if signature is None or not text.strip():
         raise ValueError("Invalid translation or markup")
-    if text in NEUTRAL:
+    if any(
+        unicodedata.category(c) in ("Cc", "Cf", "Cs") for c in text if c not in "\n\r\t"
+    ) or re.search(r"\r(?!\n)|[A-Za-z0-9+/]{64}", text):
+        raise ValueError("Unexpected binary or encoded content")
+    if text in ("<", ">"):
         return
-    for token in catalog.signature(text)[1]:
-        if token not in {
-            "<b>",
-            "</b>",
-            "<i>",
-            "</i>",
-            "<u>",
-            "</u>",
-            "<color=#CC4849>",
-            "</color>",
-            "</wave>",
-            "</slide>",
-            '<sprite name="c" tint=1 >',
-            "<wave a=0.25>",
-            "<slide a=0.25>",
-        }:
+    stack = []
+    for token in signature[1]:
+        if token == '<sprite name="c" tint=1 >':
+            continue
+        if not re.fullmatch(
+            r"</?(?:b|u|i)>|</(?:color|wave|slide)>|<color=#[0-9A-Fa-f]{6}(?:[0-9A-Fa-f]{2})?>|<(?:wave|slide) a=0\.25>",
+            token,
+        ):
             raise ValueError("Review changed markup arguments")
+        name = re.match(r"</?([a-z]+)", token)[1]
+        if token.startswith("</"):
+            if not stack or stack.pop() != name:
+                raise ValueError("Crossed or unmatched markup")
+        else:
+            stack.append(name)
+    if stack:
+        raise ValueError("Unclosed markup")
+    if neutral(text):
+        return
     plain = unicodedata.normalize("NFKC", catalog.TOKEN.sub(" ", text))
-    if not re.search("[가-힣]", plain) or any(
-        word not in LATIN for word in re.findall(r"[A-Za-z]+(?: +[A-Za-z]+)*", plain)
+    if re.search(r"[A-Za-z][\u0370-\u052f]|[\u0370-\u052f][A-Za-z]", plain):
+        raise ValueError("Mixed scripts in Latin token")
+    for name in NAMES:
+        plain = re.sub(r"(?<![a-zA-Z])" + re.escape(name) + r"(?![a-zA-Z])", " ", plain)
+    if not re.search("[가-힣ㄱ-ㅎㅏ-ㅣᄀ-ᇿ]", plain) or any(
+        word not in LATIN for word in re.findall(r"[A-Za-z]+", plain)
     ):
         raise ValueError("Unreviewed English or untranslated text")
-    if re.search(r"[\x00-\x08\x0b\x0c\x0e-\x1f\x7f]|\r(?!\n)|[A-Za-z0-9+/]{64}", text):
-        raise ValueError("Unexpected binary or encoded content")
 
 
 def check_panel(labels):
-    matchers = {k: v for k, v in labels.items() if not re.search("[가-힣]", v)}
+    # PanelText.cs maps these inputs to separate translated outputs.
+    keys = {f"label{i}" for i in (0, 1, 4, 6, 8, 10, 12, 14, 16, 18)}
+    matchers = {k: v for k, v in labels.items() if k in keys}
     if catalog.fingerprint(json.dumps(matchers, sort_keys=True)) != MATCHERS:
         raise ValueError("Review changed UI matchers")
     for key, text in labels.items():
@@ -118,24 +142,128 @@ def validate(data):
                 raise ValueError(f"{error} at {table}/{key}") from error
 
 
-def check_originals(source, matchers, files):
-    # The compiler stores string literals in UTF-16. Check text members too.
-    dll = files[DLL_PATH]
-    documents = [v for k, v in files.items() if not k.endswith(".dll")]
+def user_strings(metadata):
+    """Read length-prefixed UTF-16 literals in the CLR #US stream."""
+    try:
+        offset = 16 + struct.unpack_from("<I", metadata, 12)[0]
+        count = struct.unpack_from("<H", metadata, offset + 2)[0]
+        offset += 4
+        for _ in range(count):
+            start, size = struct.unpack_from("<II", metadata, offset)
+            end = metadata.index(0, offset + 8)
+            if metadata[offset + 8 : end] == b"#US":
+                break
+            offset = (end + 4) & ~3
+        else:
+            raise ValueError("Missing user strings")
+        heap = metadata[start : start + size]
+        if len(heap) != size or not heap.startswith(b"\0"):
+            raise ValueError("Invalid string heap")
+        pos = 1
+        while pos < len(heap):
+            first = heap[pos]
+            if not first:
+                pos += 1
+                continue
+            if first < 128:
+                width, mask = 1, 0x7F
+            elif first < 192:
+                width, mask = 2, 0x3FFF
+            elif first < 224:
+                width, mask = 4, 0x1FFFFFFF
+            else:
+                raise ValueError("Invalid literal prefix")
+            length = int.from_bytes(heap[pos : pos + width], "big") & mask
+            pos += width
+            if length % 2 != 1 or pos + length > size or heap[pos + length - 1] > 1:
+                raise ValueError("Invalid literal length")
+            yield heap[pos : pos + length - 1].decode("utf-16le")
+            pos += length
+    except (struct.error, ValueError) as error:
+        raise ValueError("Invalid managed user strings") from error
+
+
+def words(text):
+    plain = unicodedata.normalize("NFKC", catalog.TOKEN.sub(" ", text)).casefold()
+    return tuple(re.findall(r"[a-z0-9_]+|[^\W\da-z_]+", plain))
+
+
+def originals(source):
+    index = {}
     for table, rows in source.items():
         for key, row in rows.items():
-            value = row["source"].strip()
-            if not re.search(r"[A-Za-z]{3,}\s+[A-Za-z]{2,}", value):
-                continue
-            if (value not in matchers and value.encode("utf-16le") in dll) or any(
-                value.encode() in data for data in documents
+            value = row["source"]
+            if not re.search("[a-zA-Z]{2}", catalog.TOKEN.sub("", value)) or neutral(
+                value
             ):
-                raise ValueError(f"Original English phrase in package at {table}/{key}")
+                continue
+            tokens = words(value)
+            index.setdefault(tokens[0], {})[tokens] = (table, key)
+    return index
+
+
+# Common words in the mod's own diagnostics, XML and installation guide
+# can coincide with short source labels. Never exempt a whole phrase.
+OVERLAPS = {word.casefold() for word in LATIN} | {
+    "active",
+    "activate",
+    "and",
+    "author",
+    "base",
+    "capabilities",
+    "for",
+    "load",
+    "localization",
+    "name",
+    "or",
+    "other",
+    "select",
+    "status",
+    "to",
+    "unavailable",
+    "use",
+    "version",
+}
+
+
+def screen(index, text):
+    tokens = words(text)
+    for i, word in enumerate(tokens):
+        for pattern, (table, key) in index.get(word, {}).items():
+            if len(pattern) == 1 and len(tokens) > 1 and word in OVERLAPS:
+                continue
+            if tokens[i : i + len(pattern)] == pattern:
+                raise ValueError(f"Original English text at {table}/{key}")
+
+
+def check_originals(source, matchers, files):
+    index = originals(source)
+    # Keys, table identifiers and this UI object name are also string literals.
+    identifiers = (
+        set(source) | {key for rows in source.values() for key in rows} | {"Version"}
+    )
+    for text in user_strings(managed_metadata(files[DLL_PATH])):
+        if encoded_text_asset(text.encode()):
+            raise ValueError("Encoded asset in managed literal")
+        if text not in identifiers and text not in matchers:
+            screen(index, text)
+    for name, data in files.items():
+        if name == DLL_PATH:
+            continue
+        text = data.decode("utf-8")
+        if name.endswith(".xml"):
+            screen(index, text)
+            text = "\n".join(ET.fromstring(data).itertext())
+        screen(index, text)
+        for line in text.splitlines():
+            if len(words(line)) == 1:
+                screen(index, line)
 
 
 def snapshot(source, entries):
     # Do not copy unknown fields, even from a previously validated worksheet.
     data = {}
+    index = originals(source)
     if entries.keys() != source.keys():
         raise ValueError("Unexpected table set")
     for table in entries:
@@ -151,10 +279,11 @@ def snapshot(source, entries):
             ):
                 raise ValueError(f"Invalid source binding at {table}/{key}")
             if (
-                text not in NEUTRAL
+                not neutral(text)
                 and text.strip().casefold() == row["source"].strip().casefold()
             ):
                 raise ValueError(f"Original text at {table}/{key}")
+            screen(index, text)
             data[table][key] = {k: entry[k] for k in ("id", "sourceHash", "text")}
     validate(data)
     return (json.dumps(data, ensure_ascii=False, indent=2) + "\n").encode()
@@ -176,6 +305,21 @@ def check_snapshot(root, raw):
         raise ValueError("Stale public catalog or pin")
 
 
+def check_bindings(data):
+    # Review these identifiers with the pinned game bundles, independently
+    # of the text digest regenerated for every translation update.
+    bindings = sorted(
+        (table, key, row["id"], row["sourceHash"])
+        for table, rows in data.items()
+        for key, row in rows.items()
+    )
+    if (
+        catalog.fingerprint(json.dumps(bindings))
+        != "de3fb0a7a7b1148b5044f3282540e983812a3dd9567b9b193ea6cb1158b11743"
+    ):
+        raise ValueError("Review changed catalog identifiers or source fingerprints")
+
+
 def check_index():
     def staged(path):
         return subprocess.check_output(["git", "show", ":" + path])
@@ -190,6 +334,7 @@ def check_index():
     validate(data)
     if len(data) != 14 or sum(map(len, data.values())) != 7438:
         raise ValueError("Unexpected catalog coverage")
+    check_bindings(data)
 
 
 if __name__ == "__main__":
