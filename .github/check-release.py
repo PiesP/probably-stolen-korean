@@ -12,6 +12,9 @@ BASE = "https://github.com/PiesP/probably-stolen-korean/releases"
 TAG = "v0.8.5"
 SHA256 = "a7fcd5a7c3e54e58c0f7924d6b69ef9dbd39c2c5c81e458bb163cb02106dc3c9"
 MOD = "ProbablyStolenKorean"
+GAME_VERSION = "1.0.2.2"
+# During rollout only, replace LIVE with the previous published tuple.
+LIVE = (TAG, SHA256, GAME_VERSION)
 
 
 def download(name):
@@ -31,7 +34,7 @@ def verify(data, sums):
         if (
             root.findtext("ID") != "piesp_probably_stolen_korean"
             or root.findtext("ModVersion") != TAG[1:]
-            or root.findtext("GameVersions/Version") != "1.0.2.2"
+            or root.findtext("GameVersions/Version") != GAME_VERSION
             or root.findtext("Assemblies/Assembly") != f"{MOD}.dll"
             or root.findall("Capabilities/*")
             or root.findall("Prerequisites/*")
@@ -43,9 +46,12 @@ def verify(data, sums):
 
 
 if __name__ == "__main__":
-    if os.getenv("GITHUB_EVENT_NAME") == "release" and os.getenv("GITHUB_REF_NAME") != TAG:
-        raise SystemExit("Review the new release pin")
-    if f"]({BASE}/tag/{TAG})" not in Path("README.md").read_text():
+    if f"]({BASE}/tag/{LIVE[0]})" not in Path("README.md").read_text():
         raise SystemExit("README release link mismatch")
+    if os.getenv("GITHUB_EVENT_NAME") == "release":
+        if os.getenv("GITHUB_REF_NAME") != TAG:
+            raise SystemExit("Review the new release pin")
+    else:
+        TAG, SHA256, GAME_VERSION = LIVE
     verify(download(f"{MOD}-{TAG}.zip"), download("SHA256SUMS.txt"))
     print(f"Verified {TAG} SHA-256 {SHA256}")
