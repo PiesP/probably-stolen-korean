@@ -14,7 +14,7 @@ from pathlib import Path
 
 from tools import publication
 from tools.assets import check_archive, check_assets
-from tools.build import DEFAULT_GAME
+from tools.build import DEFAULT_GAME as DEFAULT
 from tools.catalog import inputs, load_catalog, matches, read_json, sources
 
 MOD = "ProbablyStolenKorean"
@@ -163,9 +163,7 @@ def main():
     inputs_before = {
         name: (inputs() / name).read_bytes() for name in ("ko.json", "panel.json")
     }
-    source, matchers = check_game(
-        Path(os.environ.get("GAME_DIR") or DEFAULT_GAME).resolve()
-    )
+    source, matchers = check_game(Path(os.environ.get("GAME_DIR") or DEFAULT).resolve())
     build = subprocess.run(
         [sys.executable, "-B", "-m", "tools.build"],
         check=False,

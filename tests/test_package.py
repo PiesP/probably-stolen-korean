@@ -19,6 +19,12 @@ from tools.package import (
 
 
 class PackageTests(unittest.TestCase):
+    def test_default_game_path_is_available_to_maintenance_commands(self):
+        from tools import build, package
+
+        self.assertEqual(package.DEFAULT, build.DEFAULT_GAME)
+        self.assertTrue(Path(package.DEFAULT).is_absolute())
+
     def fixture(self):
         root = Path(self.enterContext(tempfile.TemporaryDirectory()))
         (root / DLL).write_bytes(b"synthetic")
