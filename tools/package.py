@@ -51,10 +51,11 @@ def check_game(game):
     source = sources(data / "StreamingAssets/aa/StandaloneWindows64")
     entries = load_catalog(inputs() / "ko.json")
     counts = check_coverage(source, entries)
-    publication.check_snapshot(Path("."), publication.snapshot(source, entries))
+    export = publication.snapshot(source, entries)
+    publication.check_snapshot(Path("."), export)
+    publication.check_bindings(entries, read_json(Path("catalog/source.json")))
+    publication.check_runtime_keys(entries)
     matchers = publication.check_panel(read_json(inputs() / "panel.json"))
-    if len(source) != 14 or counts.total() != 7438:
-        raise ValueError("Recheck release coverage and documentation")
     print(f"Steam {BUILD}, Assembly-CSharp {ASSEMBLY}, {dict(counts)}", flush=True)
     return source, matchers
 
@@ -139,9 +140,19 @@ def release_identity(files):
         raise ValueError("Invalid release version")
     channel = f"v{version}"
     name = f"{MOD}-{channel}.zip"
+    sizes = read_json(Path("catalog/source.json"))["tables"]
+    # Match complete counts without making release wording part of the API.
+    count = sum(sizes.values())
+    entries = re.compile(rf"(?<![0-9,])(?:{count:,}|{count})(?![0-9,])")
+    if not entries.search(manifest.findtext("Description", "")):
+        raise ValueError("Update release coverage in the manifest")
     for path in ("docs/README.ko.txt", "docs/github-release.ko.md"):
         text = Path(path).read_text(encoding="utf-8")
-        if not all(token in text for token in (name, BUILD, "AI", "7,438")):
+        if not (
+            all(token in text for token in (name, BUILD, "AI"))
+            and entries.search(text)
+            and re.search(rf"(?<![0-9,]){len(sizes)}(?![0-9,])", text)
+        ):
             raise ValueError(f"Update release information in {path}")
     return channel, name
 

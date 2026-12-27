@@ -4,7 +4,7 @@ require 'open3'
 
 forms = '.github/ISSUE_TEMPLATE'
 expected = %w[
-  catalog/ko.json catalog/ko.sha256 LICENSE NOTICE.md CONTRIBUTING.md .gitignore
+  catalog/ko.json catalog/ko.sha256 catalog/source.json LICENSE NOTICE.md CONTRIBUTING.md .gitignore
   docs/README.ko.txt docs/github-release.ko.md mod/manifest.xml
   src/PanelText.cs src/ModEntry.cs src/Compatibility.cs tests/CompatibilityTests.cs
   tools/build.sh tools/check-generated.sh tools/catalog.py tools/update.py tools/package.py tools/smoke.py

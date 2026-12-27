@@ -26,8 +26,8 @@ Use the Korean issue forms linked in the README for individual corrections.
 
 ## Korean catalog
 
-[The Korean snapshot](catalog/ko.json) covers 7,438 entries in 14 tables
-for game build 27617545. Look up a table, then a string key. Each record
+[The Korean snapshot](catalog/ko.json) follows the [reviewed game tables](catalog/source.json).
+Look up a table, then a string key. Each record
 contains only the numeric ID as a string (`id`), a fingerprint of the source
 and context (`sourceHash`) and the Korean translation (`text`). Keep IDs as
 strings to avoid rounding. See [rights and attribution](NOTICE.md).
@@ -41,9 +41,17 @@ the mod. Review both files in the release PR. The snapshot follows the
 manifest version, which can be ahead of the live download during rollout.
 Run the Ruby check with all intended changes staged. It checks the staged
 version, digest, schema, counts, markup and reviewed Latin fragments.
-A separate fingerprint binds table names, keys, IDs and source hashes.
-Review it against the installed game when a game update changes these
-bindings. Recheck screenshot provenance before changing an image pin.
+The independent source record binds the reviewed bundle digests, table
+sizes, keys, IDs, source fingerprints and formatting signatures. The
+candidate workflow prepares it from a complete source-checked export
+after a game update. A translation-only change must leave it unchanged.
+Review all changes against the installed game before pushing.
+Keep placeholder types and repetition counts intact. Argument order can
+change. Preserve the exact tag sequence and attributes. Check renamed
+keys used by PanelText.cs before releasing. The version and rent labels
+each take a single plain argument. Revisit their callers if that changes.
+
+Recheck screenshot provenance before changing an image pin.
 Never regenerate a digest by hand to clear an error.
 
 Before pushing, run the full local candidate check with pinned game data.

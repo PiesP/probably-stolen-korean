@@ -92,7 +92,7 @@ def tables(data, name):
         raise ValueError("Missing or duplicate table paths")
     for raw_name in names:
         table = raw_name.decode()
-        if not re.fullmatch(r"[A-Za-z0-9_ -]+", table):
+        if not re.fullmatch(r"[A-Za-z0-9_. -]+", table):
             raise ValueError(f"Unsupported table name {table!r}")
         label = raw_name + suffix
         prefix = struct.pack("<I", len(label)) + label
@@ -129,7 +129,8 @@ def unique(pairs):
 
 
 TOKEN = re.compile(
-    r"\{(?:[0-9]+(?::P0)?|count)\}|</?(?:b|i|u|color|sprite|wave|slide)(?:[ =][^<>{}\n]*)?>"
+    r"\{(?:[0-9]+(?::(?:[dDfFnNpP][0-9]{0,2}|(?:#,##)?0(?:\.[0#]{1,8})?%?))?|count)\}"
+    r"|</?(?:b|i|u|color|sprite|wave|slide)(?:[ =][^<>{}\n]*)?>"
 )
 
 

@@ -12,6 +12,7 @@ __pycache__/
 *.zip
 *.json
 !/catalog/ko.json
+!/catalog/source.json
 *.acf
 *.vdf
 Catalog.cs
