@@ -90,9 +90,15 @@ namespace PiesP.Korean
             EndMeasurement();
             if (!enabled) yield break;
             InstallFont();
+            panels.Refresh(LocalizationSettings.SelectedLocale?.Identifier.Code == "ko");
+            // MainMenuUIController.Start yields initialization before filling the picker.
+            // A sceneLoaded callback can resume first, especially on return from the store.
+            var menu = MainMenuUIController.Instance;
+            if (!menu) yield break;
+            yield return null;
+            if (!enabled || !menu || menu != MainMenuUIController.Instance) yield break;
             RefreshLanguageLabel();
             ShowNotice();
-            panels.Refresh(LocalizationSettings.SelectedLocale?.Identifier.Code == "ko");
         }
 
         public void Init(ModManifest manifest) => id = manifest.ID;
