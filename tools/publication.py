@@ -16,7 +16,7 @@ from tools.assets import DLL_PATH, encoded_text_asset, managed_metadata
 _REVIEWED_WORDS = """A AFP AI APDS Alt C Ctrl D DLL DNA EDC EMG ESSENCE Esc FPS GP H
 HIVEMIND HydraTech I IGN II III IV IX L LED Linux M MBS MNSL MSG Mk Mods N O P
 PEAT RNR S SR SYNC Space Steam Tab UI WLD X ZHS Zapsplat g in kJ kcal mL ml mm
-mod n scan tinyBuild ul x Shift Enter Spacebar Backspace MB GB KB HP"""
+mod n scan tinyBuild ul x Shift Enter Spacebar Backspace MB GB KB HP kg km cm ms Hz XP"""
 LATIN = set(_REVIEWED_WORDS.split())
 NAMES = {
     "Bowen Peng",
@@ -57,7 +57,8 @@ def neutral(text):
     display = catalog.TOKEN.sub(lambda m: "0" if m[0].startswith("{") else "", text)
     return text in NEUTRAL or bool(
         re.fullmatch(
-            r"[\d\s.,:;!?…%+×/()\[\]−–-]+(?:kcal|mm|mL|ml|kg|MB|GB|HP)?", display
+            r"[\d\s.,:;!?…%+×/()\[\]−–-]+(?:kcal|mm|mL|ml|kg|MB|GB|KB|HP|XP|km|cm|ms|Hz)?",
+            display,
         )
         and re.search(r"\d|[!?…]", display)
     )
@@ -75,10 +76,13 @@ def check_text(text):
         return
     stack = []
     for token in signature[1]:
-        if token == '<sprite name="c" tint=1 >':
+        if re.fullmatch(
+            r'<sprite(?:=[0-9]+| (?:name="[A-Za-z0-9_.-]+"|index=[0-9]+)(?: tint=[01])?) *>',
+            token,
+        ):
             continue
         if not re.fullmatch(
-            r"</?(?:b|u|i)>|</(?:color|wave|slide)>|<color=#[0-9A-Fa-f]{6}(?:[0-9A-Fa-f]{2})?>|<(?:wave|slide) a=0\.25>",
+            r"</?(?:b|u|i)>|</(?:color|wave|slide)>|<color=#[0-9A-Fa-f]{6}(?:[0-9A-Fa-f]{2})?>|<(?:wave|slide) a=[0-9]+(?:\.[0-9]+)?>",
             token,
         ):
             raise ValueError("Review changed markup arguments")
@@ -120,14 +124,14 @@ def validate(data):
         raise ValueError("Invalid public catalog")
     for table, rows in data.items():
         if (
-            not re.fullmatch(r"[A-Za-z0-9_.]+", table)
+            not re.fullmatch(r"[A-Za-z0-9_.-]+(?: [A-Za-z0-9_.-]+)*", table)
             or not isinstance(rows, dict)
             or not rows
         ):
             raise ValueError("Invalid public table")
         for key, entry in rows.items():
             if (
-                not re.fullmatch(r"[A-Za-z0-9_.]+", key)
+                not re.fullmatch(r"[A-Za-z0-9_.-][A-Za-z0-9_.:/-]*", key)
                 or not isinstance(entry, dict)
                 or set(entry) != {"id", "sourceHash", "text"}
                 or not isinstance(entry["id"], str)
@@ -226,38 +230,61 @@ OVERLAPS = {word.casefold() for word in LATIN} | {
 }
 
 
-def screen(index, text):
+# Existing product credits and framework diagnostics may also become
+# source labels after an update. Only allow them in their reviewed context.
+PACKAGE_WORDS = OVERLAPS | {
+    "korean",
+    "game",
+    "language",
+    "menu",
+    "translation",
+    "workshop",
+    "english",
+    "restart",
+    "windows",
+}
+CREDITS = {words(name) for name in NAMES}
+
+
+def screen(index, text, *, package=False):
     tokens = words(text)
     for i, word in enumerate(tokens):
         for pattern, (table, key) in index.get(word, {}).items():
-            if len(pattern) == 1 and len(tokens) > 1 and word in OVERLAPS:
-                continue
+            if len(tokens) > len(pattern):
+                if len(pattern) == 1 and word in (
+                    PACKAGE_WORDS if package else OVERLAPS
+                ):
+                    continue
+                if pattern in CREDITS:
+                    continue
             if tokens[i : i + len(pattern)] == pattern:
                 raise ValueError(f"Original English text at {table}/{key}")
 
 
 def check_originals(source, matchers, files):
     index = originals(source)
-    # Keys, table identifiers and this UI object name are also string literals.
+    # Keys, object names and the language fallback are also string literals.
     identifiers = (
-        set(source) | {key for rows in source.values() for key in rows} | {"Version"}
+        set(source)
+        | {key for rows in source.values() for key in rows}
+        | {"Version", "Info", "Message", "Korean"}
     )
     for text in user_strings(managed_metadata(files[DLL_PATH])):
         if encoded_text_asset(text.encode()):
             raise ValueError("Encoded asset in managed literal")
         if text not in identifiers and text not in matchers:
-            screen(index, text)
+            screen(index, text, package=True)
     for name, data in files.items():
         if name == DLL_PATH:
             continue
         text = data.decode("utf-8")
         if name.endswith(".xml"):
-            screen(index, text)
+            screen(index, text, package=True)
             text = "\n".join(ET.fromstring(data).itertext())
-        screen(index, text)
+        screen(index, text, package=True)
         for line in text.splitlines():
             if len(words(line)) == 1:
-                screen(index, line)
+                screen(index, line, package=True)
 
 
 def snapshot(source, entries):
@@ -305,19 +332,44 @@ def check_snapshot(root, raw):
         raise ValueError("Stale public catalog or pin")
 
 
-def check_bindings(data):
-    # Review these identifiers with the pinned game bundles, independently
-    # of the text digest regenerated for every translation update.
-    bindings = sorted(
-        (table, key, row["id"], row["sourceHash"])
-        for table, rows in data.items()
-        for key, row in rows.items()
-    )
+def binding_record(data):
+    # Derive this from a source-verified snapshot. The approved translation
+    # signatures already include the narrow source-specific dialogue repairs.
+    bindings = []
+    formats = []
+    for table, rows in sorted(data.items()):
+        for key, entry in sorted(rows.items()):
+            bindings.append((table, key, entry["id"], entry["sourceHash"]))
+            formats.append(catalog.signature(entry["text"]))
+    return {
+        "bundles": dict(catalog.BUNDLES),
+        "tables": {name: len(rows) for name, rows in sorted(data.items())},
+        "bindings": catalog.fingerprint(json.dumps(bindings)),
+        "formats": catalog.fingerprint(json.dumps(formats)),
+    }
+
+
+def check_bindings(data, lock):
+    expected = binding_record(data)
     if (
-        catalog.fingerprint(json.dumps(bindings))
-        != "de3fb0a7a7b1148b5044f3282540e983812a3dd9567b9b193ea6cb1158b11743"
+        isinstance(lock, dict)
+        and expected["bindings"] == lock.get("bindings")
+        and expected["formats"] != lock.get("formats")
     ):
-        raise ValueError("Review changed catalog identifiers or source fingerprints")
+        raise ValueError("Review changed catalog formatting")
+    if expected != lock:
+        raise ValueError(
+            "Review changed catalog identifiers, bundle pins or source fingerprints"
+        )
+
+
+def check_runtime_keys(data):
+    # PanelText indexes these rows directly and supplies one format argument.
+    for key in ("load_version", "difficulty_effect_rent_increase"):
+        entry = data.get("MainMenu", {}).get(key)
+        signature = catalog.signature(entry["text"]) if entry else None
+        if not signature or signature[0] != ["{0}"]:
+            raise ValueError(f"Review PanelText dependency MainMenu/{key}")
 
 
 def check_index():
@@ -332,9 +384,9 @@ def check_index():
         raise ValueError("Unreviewed catalog export or version")
     data = json.loads(raw.decode(), object_pairs_hook=catalog.unique)
     validate(data)
-    if len(data) != 14 or sum(map(len, data.values())) != 7438:
-        raise ValueError("Unexpected catalog coverage")
-    check_bindings(data)
+    lock = json.loads(staged("catalog/source.json"), object_pairs_hook=catalog.unique)
+    check_bindings(data, lock)
+    check_runtime_keys(data)
 
 
 if __name__ == "__main__":

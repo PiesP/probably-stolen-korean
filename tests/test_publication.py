@@ -183,10 +183,41 @@ class PublicationTests(unittest.TestCase):
 
     def test_staged_binding(self):
         data = catalog.read_json(Path("catalog/ko.json"))
-        pub.check_bindings(data)
+        pub.check_bindings(data, catalog.read_json(Path("catalog/source.json")))
         row = next(iter(next(iter(data.values())).values()))
-        row["text"] = "번역 수정"
-        pub.check_bindings(data)
+        row["text"] += " 번역 수정"
+        pub.check_bindings(data, catalog.read_json(Path("catalog/source.json")))
         row["id"] += "0"
         with self.assertRaisesRegex(ValueError, "catalog identifiers"):
-            pub.check_bindings(data)
+            pub.check_bindings(data, catalog.read_json(Path("catalog/source.json")))
+
+    def test_runtime_keys_need_separate_review(self):
+        data = catalog.read_json(Path("catalog/ko.json"))
+        pub.check_runtime_keys(data)
+        row = data["MainMenu"].pop("load_version")
+        with self.assertRaisesRegex(ValueError, "PanelText dependency"):
+            pub.check_runtime_keys(data)
+        data["MainMenu"]["load_version"] = dict(row, text="버전 {1}")
+        with self.assertRaisesRegex(ValueError, "PanelText dependency"):
+            pub.check_runtime_keys(data)
+
+    def test_new_source_labels_do_not_invalidate_existing_product_text(self):
+        source = {
+            "UI": {
+                str(i): {"source": key}
+                for i, key in enumerate(("Korean", "Menu", "Probably Stolen", "Info"))
+            }
+        }
+        pub.check_originals(
+            source,
+            set(),
+            {DLL_PATH: mod_fixture("Info"), "guide": b"Probably Stolen Korean menu"},
+        )
+        with self.assertRaisesRegex(ValueError, "Original English"):
+            pub.check_originals(source, set(), {DLL_PATH: mod_fixture("Menu")})
+        with self.assertRaisesRegex(ValueError, "Original English"):
+            pub.check_originals(
+                source,
+                set(),
+                {DLL_PATH: mod_fixture("Error"), "guide": b"Probably Stolen"},
+            )

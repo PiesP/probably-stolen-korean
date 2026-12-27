@@ -1,4 +1,5 @@
 import io
+import json
 import struct
 import unittest
 from contextlib import redirect_stdout
@@ -220,3 +221,82 @@ class UpdateTests(unittest.TestCase):
         self.assertEqual(tables(data, "english"), {"UI2": {19: ("Example", "", "")}})
         with self.assertRaisesRegex(ValueError, "Wrong locale"):
             tables(data.replace(string(b"en"), string(b"ko")), "english")
+
+    def test_updated_game_round_trip(self):
+        from tools import publication as pub
+
+        next_build = {
+            "UI": {
+                "menu-open.v2": row(1, "Open"),
+                "cost": row(2, "<wave a=0.5>Cost {0:N0} / {1:F2}</wave>"),
+                "backlog": row(40, "Replaced"),
+            },
+            "Trade.UI Hub-2": {
+                "fee/rate": row(7, '<sprite name="coin" tint=1> {0:P1}'),
+                "trade:weight": row(8, "{count} kg"),
+            },
+        }
+        texts = {
+            "menu-open.v2": "열기",
+            "cost": "<wave a=0.5>{1:F2} 중 {0:N0} 사용</wave>",
+            "backlog": "교체",
+            "fee/rate": '<sprite name="coin" tint=1> {0:P1}',
+            "trade:weight": "{count} kg",
+        }
+        sheet = self.execute(next_build, "sync")
+        changes = read_json(sheet)
+        report = read_json(self.root / "report.json")
+        self.assertEqual(
+            report["counts"],
+            {
+                "renamed": 1,
+                "replaced": 1,
+                "changed": 1,
+                "added": 2,
+                "removed": 1,
+                "unchanged": 0,
+                "pending": 5,
+            },
+        )
+        for change in changes["rows"]:
+            self.assertTrue(change["supported"])
+            change.update(text=texts[change["key"]], action="draft")
+        write(sheet, changes)
+        self.execute(next_build, "apply")
+        saved = load_catalog(self.path)
+        active = {t: {k: saved[t][k] for k in rows} for t, rows in next_build.items()}
+        with self.assertRaises(ValueError):
+            pub.snapshot(next_build, saved)
+        raw = pub.snapshot(next_build, active)
+        projected = json.loads(raw)
+        self.assertEqual(projected["UI"]["cost"]["text"], texts["cost"])
+        pin = pub.binding_record(projected)
+        pub.check_bindings(projected, pin)
+        with self.assertRaisesRegex(ValueError, "catalog identifiers"):
+            pub.check_bindings(projected, read_json(Path("catalog/source.json")))
+        for bad in ("{0:N0}", "{1:F2} {0:P0}", "{1:F2} {0:N0} {0:N0}"):
+            with self.subTest(text=bad), self.assertRaises(ValueError):
+                pub.snapshot(
+                    next_build,
+                    {
+                        **active,
+                        "UI": {
+                            **active["UI"],
+                            "cost": dict(
+                                active["UI"]["cost"], text=f"<wave a=0.5>{bad}</wave>"
+                            ),
+                        },
+                    },
+                )
+        projected["UI"]["cost"]["text"] = texts["cost"].replace("F2", "F1")
+        with self.assertRaisesRegex(ValueError, "format"):
+            pub.check_bindings(projected, pin)
+
+    def test_numeric_specifiers_are_preserved(self):
+        for spec in ("N0", "P1", "F2", "D3", "0.00", "#,##0"):
+            token = "{0:" + spec + "}"
+            with self.subTest(spec=spec):
+                self.assertTrue(valid("Amount " + token, token + "개"))
+                self.assertFalse(valid("Amount " + token, "{0}개"))
+        for unsupported in ("{0:plural:x}", "{0:unknown}", "{player}", "{0:F1234}"):
+            self.assertFalse(valid(unsupported, unsupported))

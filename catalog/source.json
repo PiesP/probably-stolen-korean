@@ -1,0 +1,25 @@
+{
+  "bindings": "de3fb0a7a7b1148b5044f3282540e983812a3dd9567b9b193ea6cb1158b11743",
+  "bundles": {
+    "english": "38273b7c07e4f0b96e2305ac267e09734f8f21fac8535074fa38d2f92cbeac3a",
+    "korean": "4937c7d64ccb2fd0dd513c3c91575506f873315702b9ee2adac459e313f7a0e5",
+    "shared": "9c53c006bb9f329e403dbbefe31d477be9d59636729612b13a5b6d398199a71e"
+  },
+  "formats": "1832cad1b75c486a48b28549142ef6689db2bc0a98779fe859577376abc29ec8",
+  "tables": {
+    "ClientName": 194,
+    "Dialogue": 2563,
+    "Hint": 34,
+    "Interactable": 12,
+    "Item": 1181,
+    "MainMenu": 270,
+    "Mechanic": 1709,
+    "NetworkUpgrade": 133,
+    "NewGame": 78,
+    "PerkTable": 113,
+    "PhoneDialogue": 82,
+    "RepPerkTable": 141,
+    "Tutorial": 26,
+    "UI": 902
+  }
+}
