@@ -1,9 +1,10 @@
 require 'yaml'
+require 'digest'
 require 'open3'
 
 forms = '.github/ISSUE_TEMPLATE'
 expected = %w[
-  LICENSE NOTICE.md CONTRIBUTING.md .gitignore
+  catalog/ko.json LICENSE NOTICE.md CONTRIBUTING.md .gitignore
   docs/README.ko.txt docs/github-release.ko.md mod/manifest.xml
   src/PanelText.cs src/ModEntry.cs src/Compatibility.cs tests/CompatibilityTests.cs
   tools/build.sh tools/check-generated.sh tools/catalog.py tools/update.py tools/package.py tools/smoke.py
@@ -28,6 +29,12 @@ files.each do |path|
   next if path.end_with?('.jpg')
 
   data = git('show', ":#{path}")
+  if path == 'catalog/ko.json'
+    # Only this reviewed export may contain source hashes or exceed 64 KiB.
+    digest = '2be5613c7cf479a70f934a2e007c6c362e90b8bd96c7b7515c243238d0462c16'
+    abort 'Unreviewed catalog export' unless Digest::SHA256.hexdigest(data) == digest
+    next
+  end
   abort "Invalid public text at #{path}" unless data.valid_encoding? && !data.include?("\0") &&
     data.bytesize <= 65536 && !data.start_with?('MZ', 'UnityFS', "PK\x03\x04")
   if data.match?(/"sourceHash"\s*:\s*"[0-9a-f]{64}"|"label\d+"\s*:\s*"/) ||

@@ -11,6 +11,7 @@ __pycache__/
 *.assets
 *.zip
 *.json
+!/catalog/ko.json
 *.acf
 *.vdf
 Catalog.cs
