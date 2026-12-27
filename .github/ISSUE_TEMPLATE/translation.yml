@@ -16,14 +16,14 @@ body:
   id: scene
   attributes:
     label: 어느 장면에서 보셨나요?
-    description: 메뉴 이름, 손님 이름, 아이템, 대화 직전 상황 등 기억나는 단서를 적어 주세요.
+    description: 메뉴 이름, 손님 이름, 아이템, 대화 직전 상황 등 기억나는 단서를 적어 주세요. 다른 모드가 추가한 화면이나 아이템이라면 그 모드의 이름과 버전을 아는 만큼 알려 주세요.
   validations:
     required: true
 - type: textarea
   id: text
   attributes:
     label: 문제가 있는 문구와 증상
-    description: 화면에 나온 문구와 문제점을 알려 주세요. 글자가 깨졌다면 위치와 증상만 적어도 됩니다.
+    description: 한국어로 바꾼 뒤 화면에 나온 문구와 문제점을 알려 주세요. 일부 영어만 남았다면 어느 문구인지 적어 주세요. 글자가 잘리거나 깨졌다면 위치와 증상만 적어도 됩니다.
   validations:
     required: true
 - type: textarea

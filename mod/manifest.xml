@@ -3,7 +3,7 @@
   <ID>piesp_probably_stolen_korean</ID>
   <Name>Probably Stolen Korean (PiesP)</Name>
   <Author>PiesP</Author>
-  <ModVersion>0.8.6</ModVersion>
+  <ModVersion>0.8.7</ModVersion>
   <Description>AI was used for development and Korean translation. Unofficial Korean localization (7,438 entries). Select 한국어 after restarting. Text outside the tables may remain in English. Do not combine with other base-game Korean patches.
 개발과 번역에 AI를 사용한 비공식 한국어 번역판입니다 (7,438개 문구). 재시작 후 한국어를 선택하세요. 본편 한국어 패치는 하나만 켜 주세요.</Description>
   <GameVersions><Version>1.0.2.2</Version></GameVersions>

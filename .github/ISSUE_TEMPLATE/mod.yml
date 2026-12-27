@@ -16,21 +16,21 @@ body:
   id: symptom
   attributes:
     label: 어떤 문제가 발생했나요?
-    description: 어느 단계에서 무엇을 기대했고 실제로 어떤 일이 일어났는지 적어 주세요.
+    description: 어느 단계에서 무엇을 기대했고 실제로 어떤 일이 일어났는지 적어 주세요. 한국어 항목이 없었는지, 이름이 비었는지, 화면에 영어가 남았는지 알려 주세요.
   validations:
     required: true
 - type: textarea
   id: steps
   attributes:
     label: 문제가 발생하기까지의 과정
-    description: 설치 방법과 문제 직전까지 한 작업을 순서대로 적어 주세요. 한 번만 발생했다면 기억나는 부분만 알려 주세요.
+    description: 수동 설치 또는 창작마당 구독 여부와 문제 직전까지 한 작업을 순서대로 적어 주세요. 활성화 직후와 게임을 완전히 재시작한 뒤의 증상이 달랐다면 알려 주세요.
   validations:
     required: true
 - type: textarea
   id: mods
   attributes:
     label: 함께 사용한 모드 (선택)
-    description: 다른 모드를 사용했다면 이름과 버전을 적어 주세요.
+    description: 함께 켠 모드의 이름, 버전, 활성화한 순서를 아는 만큼 적어 주세요. 다른 본편 번역 모드를 켰는지, 한국어 모드만 켰을 때도 같은 문제가 있었는지 알려 주세요.
 - type: textarea
   id: evidence
   attributes:
