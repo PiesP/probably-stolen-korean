@@ -24,6 +24,24 @@ push and cannot prevent disclosure. Never submit a game installation,
 translation worksheet, generated C#, compiled binary or private logs.
 Use the Korean issue forms linked in the README for individual corrections.
 
+## Korean catalog
+
+[The v0.8.7 snapshot](catalog/ko.json) covers 7,438 entries in 14 tables
+for game build 27617545. Look up a table, then a string key. Each record
+contains only the numeric ID as a string (`id`), a fingerprint of the source
+and context (`sourceHash`) and the Korean translation (`text`). Keep IDs as
+strings to avoid rounding. See [rights and attribution](NOTICE.md).
+
+For corrections, report the table and key if known, the displayed Korean
+text and the scene. Do not attach game files or paste source tables.
+
+Before updating the snapshot, verify the release inputs against the pinned
+game bundles. Export only the three fields above under each table and key.
+Check coverage, IDs, fingerprints, formatting and possible English source
+matches, including unchanged strings. Review the exact staged bytes before
+updating the SHA-256 in `.github/check-pages.rb`. The pin detects changes
+to the reviewed export. It cannot establish permission for a new export.
+
 ## Local compiler check
 
 Install liblz4.so.1 and set GAME_DIR to the Windows game directory in WSL
@@ -42,8 +60,9 @@ Keep PSK_INPUTS pointed at a private directory outside Git, or use the ignored
 files are ko.json (table, key, then id, sourceHash, text and status) and
 panel.json (the 20 label slots in src/PanelText.cs without the @ prefix).
 Each panel value is a literal string. The generator escapes them for C#.
-The catalog and panel files are deliberately omitted. The normal build
-requires both files and the pinned game bundles.
+The public snapshot omits review status and cannot replace the working
+catalog. Both working files stay private. The normal build requires both
+files and the pinned game bundles.
 
     bash tools/build.sh
     python3 -m tools.package
