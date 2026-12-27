@@ -14,11 +14,7 @@ SHA256 = "ae6cb8e52f504138e19021bce300118cd57f4e7cc1d80b34479cfe8d409ed705"
 MOD = "ProbablyStolenKorean"
 GAME_VERSION = "1.0.2.2"
 # During rollout only, replace LIVE with the previous published tuple.
-LIVE = (
-    "v0.8.5",
-    "a7fcd5a7c3e54e58c0f7924d6b69ef9dbd39c2c5c81e458bb163cb02106dc3c9",
-    "1.0.2.2",
-)
+LIVE = (TAG, SHA256, GAME_VERSION)
 
 
 def download(name):
