@@ -5,6 +5,7 @@ import io
 import os
 import re
 import subprocess
+import sys
 import tempfile
 import xml.etree.ElementTree as ET
 import zipfile
@@ -13,13 +14,13 @@ from pathlib import Path
 
 from tools import publication
 from tools.assets import check_archive, check_assets
+from tools.build import DEFAULT_GAME
 from tools.catalog import inputs, load_catalog, matches, read_json, sources
 
 MOD = "ProbablyStolenKorean"
 DLL = MOD + ".dll"
 BUILD = "27617545"
 ASSEMBLY = "ef911b18e4a8e918078a73750544035380c96faf4bac3d828c209fccc89cde59"
-DEFAULT = "/mnt/c/Program Files (x86)/Steam/steamapps/common/Probably Stolen"
 
 
 def digest(data):
@@ -162,9 +163,11 @@ def main():
     inputs_before = {
         name: (inputs() / name).read_bytes() for name in ("ko.json", "panel.json")
     }
-    source, matchers = check_game(Path(os.environ.get("GAME_DIR") or DEFAULT).resolve())
+    source, matchers = check_game(
+        Path(os.environ.get("GAME_DIR") or DEFAULT_GAME).resolve()
+    )
     build = subprocess.run(
-        ["bash", "tools/build.sh"],
+        [sys.executable, "-B", "-m", "tools.build"],
         check=False,
         stdout=subprocess.PIPE,
         encoding="utf-8",

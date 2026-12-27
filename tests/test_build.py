@@ -1,6 +1,7 @@
 import hashlib
 import os
 import shutil
+import signal
 import subprocess
 import sys
 import tempfile
@@ -19,12 +20,18 @@ class BuildTests(unittest.TestCase):
         tools = self.root / "tools"
         tools.mkdir()
         shutil.copyfile(
-            Path(__file__).resolve().parents[1] / "tools/build.sh", tools / "build.sh"
+            Path(__file__).resolve().parents[1] / "tools/build.py", tools / "build.py"
         )
         (tools / "catalog.py").write_text(
             "from pathlib import Path\n"
             "import os, sys\n"
             "Path(sys.argv[2]).write_text(os.environ['BUILD_FIXTURE'], encoding='utf-8')\n",
+            encoding="utf-8",
+        )
+        (tools / "smoke.py").write_text(
+            "from pathlib import Path\n"
+            "import sys\n"
+            "Path(sys.argv[1], 'Catalog.cs').write_bytes(b'synthetic')\n",
             encoding="utf-8",
         )
         mod = self.root / "mod"
@@ -42,14 +49,45 @@ class BuildTests(unittest.TestCase):
                 import time
                 from pathlib import Path
 
+                name = os.environ["BUILD_FIXTURE"]
                 if sys.argv[1] == "--list-sdks":
-                    print("8.0.0 [/sdk]")
+                    if name != "missing-sdk":
+                        print("8.0.0 [/previous sdk]")
+                        print("8.0.9 [/expected sdk]")
+                    print("9.0.0 [/other sdk]")
+                    if name == "listing-fails":
+                        sys.exit(41)
                     sys.exit(0)
 
-                name = os.environ["BUILD_FIXTURE"]
                 catalog = Path(sys.argv[-2])
                 dll = Path(sys.argv[-1].removeprefix("-out:"))
                 assert catalog.parent == dll.parent
+                stage = catalog.parent
+                assert stage.parent == Path.cwd() / "dist"
+                managed = Path(os.environ["GAME_DIR"]) / "Probably Stolen_Data/Managed"
+                references = (
+                    "mscorlib netstandard System System.Core Assembly-CSharp UnityEngine "
+                    "UnityEngine.CoreModule Unity.ResourceManager Unity.Localization "
+                    "UnityEngine.UI UnityEngine.UIModule Unity.TextMeshPro"
+                ).split()
+                assert sys.argv[1:] == [
+                    "/expected sdk/8.0.9/Roslyn/bincore/csc.dll",
+                    "-noconfig", "-nostdlib", "-nologo", "-target:library", "-langversion:9",
+                    "-deterministic", "-optimize+", "-warnaserror+",
+                    f"-pathmap:{stage}={Path.cwd() / '.local/cache'}",
+                    *(f"-r:{managed}/{lib}.dll" for lib in references),
+                    "src/ModEntry.cs", "src/Compatibility.cs", str(stage / "PanelText.cs"),
+                    str(stage / "Catalog.cs"), f"-out:{stage}/ProbablyStolenKorean.dll",
+                ]
+                if name == "interrupted":
+                    import signal
+                    dll.write_bytes(b"unfinished")
+                    os.kill(os.getppid(), signal.SIGTERM)
+                    sys.exit(0)
+                if name == "artifact-missing":
+                    sys.exit(0)
+                if name == "check":
+                    assert catalog.read_bytes() == b"synthetic"
                 if name == "first":
                     Path("first-ready").write_text("", encoding="utf-8")
                     limit = time.monotonic() + 10
@@ -67,15 +105,15 @@ class BuildTests(unittest.TestCase):
         compiler.chmod(0o700)
         self.env = {
             **os.environ,
-            "PATH": f"{stubs}{os.pathsep}{os.environ['PATH']}",
+            "PATH": str(stubs),
             "GAME_DIR": str(self.root / "fixture game"),
         }
         self.out = self.root / "dist" / "ProbablyStolenKorean"
         self.dll = self.out / "ProbablyStolenKorean.dll"
 
-    def build(self, name):
+    def build(self, name, *args):
         return subprocess.run(
-            ["bash", "tools/build.sh"],
+            [sys.executable, "-B", "-m", "tools.build", *args],
             cwd=self.root,
             env={**self.env, "BUILD_FIXTURE": name},
             capture_output=True,
@@ -112,12 +150,50 @@ class BuildTests(unittest.TestCase):
             list(self.out.parent.glob(".build.*")), [self.out.parent / ".build.lock"]
         )
 
-    def test_compile_failure_preserves_the_previous_build(self):
+    def test_termination_during_compile_discards_staging(self):
         self.assert_build(self.build("good"), b"good")
-        result = self.build("fail")
-        self.assertEqual(result.returncode, 23, result.stderr.decode())
+        result = self.build("interrupted")
+        self.assertEqual(result.returncode, -signal.SIGTERM)
         self.assertEqual(self.dll.read_bytes(), b"good")
-        self.assertEqual((self.out / "manifest.xml").read_bytes(), b"manifest")
         self.assertEqual(
             list(self.out.parent.glob(".build.*")), [self.out.parent / ".build.lock"]
         )
+
+    def test_compile_failure_preserves_the_previous_build(self):
+        self.assert_build(self.build("good"), b"good")
+        for case, status, message in (
+            ("fail", 23, b""),
+            ("missing-sdk", 1, b".NET SDK 8 required"),
+            ("listing-fails", 41, b""),
+            ("artifact-missing", 1, b"Compiler did not produce the mod assembly"),
+        ):
+            with self.subTest(case=case):
+                result = self.build(case)
+                self.assertEqual(result.returncode, status, result.stderr.decode())
+                self.assertIn(message, result.stderr)
+                self.assertEqual(result.stdout, b"")
+                self.assertEqual(self.dll.read_bytes(), b"good")
+                self.assertEqual((self.out / "manifest.xml").read_bytes(), b"manifest")
+        self.assertEqual(
+            list(self.out.parent.glob(".build.*")), [self.out.parent / ".build.lock"]
+        )
+
+    def test_check_is_disposable_and_usage_errors_exit_before_staging(self):
+        self.assert_build(self.build("good"), b"good")
+        before = [path.read_bytes() for path in sorted(self.out.iterdir())]
+        result = self.build("check", "--check")
+        self.assertEqual(result.returncode, 0, result.stderr.decode())
+        self.assertIn(b"Runtime compiled with synthetic inputs.", result.stdout)
+        self.assertEqual(
+            [path.read_bytes() for path in sorted(self.out.iterdir())], before
+        )
+        self.assertEqual(
+            list(self.out.parent.glob(".build.*")), [self.out.parent / ".build.lock"]
+        )
+        for args in (("bad-flag",), ("--check", "extra")):
+            with self.subTest(args=args):
+                result = self.build("check", *args)
+                self.assertEqual(result.returncode, 2, result.stderr.decode())
+                self.assertIn(
+                    b"Usage: python3 -B -m tools.build [--check]", result.stderr
+                )
