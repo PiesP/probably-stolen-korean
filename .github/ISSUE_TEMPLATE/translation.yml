@@ -1,38 +1,62 @@
-name: 번역 및 표시 오류
-description: 오역, 오탈자, 미번역, 어색한 말투, 글자 잘림이나 깨짐을 제보합니다.
-title: '[번역] '
-body:
-- type: markdown
-  attributes:
-    value: 신고 내용은 공개됩니다. 스크린샷이나 로그에서 계정명, 사용자 폴더 경로 등 개인정보를 지워 주세요. 세이브 파일이나 전체 로그는 올리지 마세요.
-- type: input
-  id: versions
-  attributes:
-    label: 게임 버전과 한국어 모드 버전
-    description: 메인 메뉴의 게임 버전과 Mods에 표시되는 모드 버전을 적어 주세요. 확인할 수 없으면 ‘확인 불가’라고 적어 주세요.
-  validations:
-    required: true
-- type: textarea
-  id: scene
-  attributes:
-    label: 어느 장면에서 보셨나요?
-    description: 메뉴 이름, 손님 이름, 아이템, 대화 직전 상황 등 기억나는 단서를 적어 주세요. 다른 모드가 추가한 화면이나 아이템이라면 그 모드의 이름과 버전을 아는 만큼 알려 주세요.
-  validations:
-    required: true
-- type: textarea
-  id: text
-  attributes:
-    label: 문제가 있는 문구와 증상
-    description: 한국어로 바꾼 뒤 화면에 나온 문구와 문제점을 알려 주세요. 일부 영어만 남았다면 어느 문구인지 적어 주세요. 글자가 잘리거나 깨졌다면 위치와 증상만 적어도 됩니다.
-  validations:
-    required: true
-- type: textarea
-  id: suggestion
-  attributes:
-    label: 수정 제안 (선택)
-    description: 어떤 의미가 더 잘 전달되면 좋을지 알려 주세요. 개발자가 문맥을 확인한 뒤 직접 번역합니다.
-- type: textarea
-  id: evidence
-  attributes:
-    label: 참고 자료 (선택)
-    description: 스크린샷을 끌어다 놓거나 관련 오류 메시지만 붙여 넣어 주세요.
+{
+  "name": "번역 및 표시 오류",
+  "description": "오역, 오탈자, 미번역, 어색한 말투, 글자 잘림이나 깨짐을 제보합니다.",
+  "title": "[번역] ",
+  "body": [
+    {
+      "type": "markdown",
+      "attributes": {
+        "value": "신고 내용은 공개됩니다. 스크린샷이나 로그에서 계정명, 사용자 폴더 경로 등 개인정보를 지워 주세요. 세이브 파일이나 전체 로그는 올리지 마세요."
+      }
+    },
+    {
+      "type": "input",
+      "id": "versions",
+      "attributes": {
+        "label": "게임 버전과 한국어 모드 버전",
+        "description": "메인 메뉴의 게임 버전과 Mods에 표시되는 모드 버전을 적어 주세요. 확인할 수 없으면 ‘확인 불가’라고 적어 주세요."
+      },
+      "validations": {
+        "required": true
+      }
+    },
+    {
+      "type": "textarea",
+      "id": "scene",
+      "attributes": {
+        "label": "어느 장면에서 보셨나요?",
+        "description": "메뉴 이름, 손님 이름, 아이템, 대화 직전 상황 등 기억나는 단서를 적어 주세요. 다른 모드가 추가한 화면이나 아이템이라면 그 모드의 이름과 버전을 아는 만큼 알려 주세요."
+      },
+      "validations": {
+        "required": true
+      }
+    },
+    {
+      "type": "textarea",
+      "id": "text",
+      "attributes": {
+        "label": "문제가 있는 문구와 증상",
+        "description": "한국어로 바꾼 뒤 화면에 나온 문구와 문제점을 알려 주세요. 일부 영어만 남았다면 어느 문구인지 적어 주세요. 글자가 잘리거나 깨졌다면 위치와 증상만 적어도 됩니다."
+      },
+      "validations": {
+        "required": true
+      }
+    },
+    {
+      "type": "textarea",
+      "id": "suggestion",
+      "attributes": {
+        "label": "수정 제안 (선택)",
+        "description": "어떤 의미가 더 잘 전달되면 좋을지 알려 주세요. 개발자가 문맥을 확인한 뒤 직접 번역합니다."
+      }
+    },
+    {
+      "type": "textarea",
+      "id": "evidence",
+      "attributes": {
+        "label": "참고 자료 (선택)",
+        "description": "스크린샷을 끌어다 놓거나 관련 오류 메시지만 붙여 넣어 주세요."
+      }
+    }
+  ]
+}

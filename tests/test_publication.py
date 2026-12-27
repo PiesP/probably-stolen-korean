@@ -1,4 +1,5 @@
 import json
+import runpy
 import tempfile
 import unittest
 from pathlib import Path
@@ -8,6 +9,77 @@ from test_assets import mod_fixture
 from tools import catalog
 from tools import publication as pub
 from tools.assets import DLL_PATH
+
+
+class IssueFormsTests(unittest.TestCase):
+    def setUp(self):
+        self.check_forms = runpy.run_path(".github/check-pages.py")["check_forms"]
+        self.readme = Path("README.md").read_text(encoding="utf-8")
+        self.contents = {
+            str(path): path.read_text(encoding="utf-8")
+            for path in Path(".github/ISSUE_TEMPLATE").glob("*.yml")
+        }
+
+    def test_registered_forms(self):
+        self.check_forms(self.contents, self.readme, catalog.unique)
+
+    def test_unicode_escapes_that_yaml_cannot_load(self):
+        mod = ".github/ISSUE_TEMPLATE/mod.yml"
+        for escape in (r"\ud800", r"\ud83d\ude00"):
+            with (
+                self.subTest(escape=escape),
+                self.assertRaisesRegex(ValueError, "surrogate escapes"),
+            ):
+                data = self.contents[mod].replace("개인정보", "개인정보" + escape, 1)
+                self.check_forms(
+                    {**self.contents, mod: data}, self.readme, catalog.unique
+                )
+
+        data = self.contents[mod].replace("개인정보", r"개인정보 \\ud800 😀", 1)
+        self.check_forms({**self.contents, mod: data}, self.readme, catalog.unique)
+
+    def test_raw_characters_disallowed_or_folded_by_yaml(self):
+        mod = ".github/ISSUE_TEMPLATE/mod.yml"
+        for char in "\x7f\x84\x85\x86\x88\x9f\ufffe\uffff":
+            with (
+                self.subTest(char=ord(char)),
+                self.assertRaisesRegex(ValueError, "Unsupported raw character"),
+            ):
+                data = self.contents[mod].replace("개인정보", "개인정보" + char, 1)
+                self.check_forms(
+                    {**self.contents, mod: data}, self.readme, catalog.unique
+                )
+
+        data = self.contents[mod].replace("개인정보", r"개인정보~\u0085\u00a0😀", 1)
+        self.check_forms({**self.contents, mod: data}, self.readme, catalog.unique)
+
+    def test_nonstandard_json_and_boolean_substitutions(self):
+        config = ".github/ISSUE_TEMPLATE/config.yml"
+        mod = ".github/ISSUE_TEMPLATE/mod.yml"
+        for path, data, diagnostic in (
+            (config, '{"blank_issues_enabled":0}', "Blank issues enabled"),
+            (config, '{"blank_issues_enabled":"false"}', "Blank issues enabled"),
+            (
+                config,
+                '{"blank_issues_enabled":false,"blank_issues_enabled":false}',
+                "Duplicate JSON key",
+            ),
+            (config, '{"blank_issues_enabled":NaN}', "Invalid JSON number"),
+            (config, '{"blank_issues_enabled":Infinity}', "Invalid JSON number"),
+            (config, '{"blank_issues_enabled":-Infinity}', "Invalid JSON number"),
+            (
+                mod,
+                self.contents[mod].replace('"required": true', '"required": 1', 1),
+                "Invalid input: versions",
+            ),
+        ):
+            with (
+                self.subTest(path=path, diagnostic=diagnostic),
+                self.assertRaisesRegex(ValueError, diagnostic),
+            ):
+                self.check_forms(
+                    {**self.contents, path: data}, self.readme, catalog.unique
+                )
 
 
 class PublicationTests(unittest.TestCase):

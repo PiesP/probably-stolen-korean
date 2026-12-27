@@ -6,19 +6,25 @@ for bug reports, translation feedback and feature requests. External pull
 requests and patches are not accepted. The maintainer evaluates feedback
 and implements changes. Report vulnerabilities privately through GitHub Security.
 
-Run commands from the repository root on Debian or WSL with Bash, Git,
-Python 3.11+, Ruby 3.3 and .NET SDK 8. No game files or private inputs are
-needed for the following checks. The last command downloads the pinned
-public release into memory and never loads the assembly.
+Run commands from the repository root on Debian or WSL with Git and
+Python 3.11+. Install .NET SDK 8 for the compiler checks. These commands
+use public files and synthetic fixtures only.
 
-    bash -n tools/build.sh
+    python3 -B .github/check-pages.py
     python3 -B -m unittest discover -s tests -v
-    bash tools/check-generated.sh
-    ruby .github/check-pages.rb
+    python3 -B -m tools.smoke --compile
     python3 .github/check-release.py
 
-Stage only intended files. Run the Ruby check before committing. It checks
-the Git index against an exact file list and rejects common data signatures.
+The smoke check compiles the generated sample catalog and runs compatibility
+tests with .NET. The release check downloads the pinned public ZIP into memory
+and verifies its digest, contents and manifest without loading the assembly.
+Local candidate packaging checks the installed game and private translations
+before creating a new ZIP.
+
+Stage only intended files. Run the public files check before committing. It
+compares tracked working bytes with the exact indexed file list and rejects
+common private data signatures. Keep the GitHub issue templates in strict JSON
+syntax within their `.yml` files.
 Review the staged diff and every outgoing commit yourself. CI runs after a
 push and cannot prevent disclosure. Never submit a game installation,
 translation worksheet, generated C#, compiled binary or private logs.
@@ -39,8 +45,8 @@ The maintainer candidate workflow generates the snapshot and its
 [version and SHA-256](catalog/ko.sha256) from the same verified inputs as
 the mod. Review both files in the release PR. The snapshot follows the
 manifest version, which can be ahead of the live download during rollout.
-Run the Ruby check with all intended changes staged. It checks the staged
-version, digest, schema, counts, markup and reviewed Latin fragments.
+Run the public files check with all intended changes staged. It checks the
+staged version, digest, schema, counts, markup and reviewed Latin fragments.
 The independent source record binds the reviewed bundle digests, table
 sizes, keys, IDs, source fingerprints and formatting signatures. The
 candidate workflow prepares it from a complete source-checked export
@@ -70,10 +76,10 @@ detect an unsafe export with a newly computed checksum.
 
 ## Local compiler check
 
-Install liblz4.so.1 and set GAME_DIR to the Windows game directory in WSL
-if Steam is installed outside its usual location. Run:
+Use .NET SDK 8 and set `GAME_DIR` to the Windows game directory in WSL
+if Steam is installed outside its usual location.
 
-    bash tools/build.sh --check
+    python3 -B -m tools.build --check
 
 This compiles the runtime against installed managed assemblies with synthetic
 labels and a sample catalog. It discards the result without touching any
@@ -90,7 +96,10 @@ The public snapshot omits review status and cannot replace the working
 catalog. Both working files stay private. The normal build requires both
 files and the pinned game bundles.
 
-    bash tools/build.sh
+Install `liblz4.so.1` for reading the UnityFS game bundles during builds,
+packaging and translation updates.
+
+    python3 -B -m tools.build
     python3 -m tools.package
 
 Packaging requires a clean commit, exact game build and assembly, complete

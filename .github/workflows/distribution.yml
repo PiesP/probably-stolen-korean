@@ -12,6 +12,10 @@ on:
 permissions:
   contents: read
 
+defaults:
+  run:
+    shell: sh
+
 jobs:
   verify:
     runs-on: ubuntu-24.04
@@ -21,12 +25,10 @@ jobs:
         with:
           persist-credentials: false
       - name: Check public files and Korean reporting forms
-        run: ruby .github/check-pages.rb
-      - name: Check build script and synthetic translation pipeline
-        run: |
-          bash -n tools/build.sh
-          python3 -B -m unittest discover -s tests -v
-      - name: Compile generated catalog without game files
-        run: bash tools/check-generated.sh
+        run: python3 -B .github/check-pages.py
+      - name: Check build tooling and synthetic translation pipeline
+        run: python3 -B -m unittest discover -s tests -v
+      - name: Compile a synthetic catalog and run compatibility tests
+        run: python3 -B -m tools.smoke --compile
       - name: Verify the published package without executing it
         run: python3 .github/check-release.py

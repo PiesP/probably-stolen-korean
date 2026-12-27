@@ -271,7 +271,7 @@ def render_panel(template, labels):
 def generate(folder, output):
     if not all((inputs() / name).is_file() for name in ("ko.json", "panel.json")):
         raise SystemExit(
-            "Missing private inputs. Set PSK_INPUTS or run bash tools/build.sh --check."
+            "Missing private inputs. Set PSK_INPUTS or run python3 -B -m tools.build --check."
         )
     data = load_catalog(inputs() / "ko.json")
     source = sources(folder)
