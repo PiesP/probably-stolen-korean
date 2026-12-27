@@ -33,12 +33,17 @@ Windows용 Steam 게임 Probably Stolen의 메뉴, 아이템, 특전, 인물 대
 
 ![전자 부품의 설명과 가격이 표시된 거래 화면](screenshots/02-trade.jpg)
 
-## 오류 신고
+## 오류 신고와 기능 요청
 
 [기존 신고](https://github.com/PiesP/probably-stolen-korean/issues?q=is%3Aissue)를 먼저 검색해 주세요. 같은 문제가 있으면 해당 글에 댓글로 내용을 보태 주세요.
 
 - [번역 및 표시 오류 신고](https://github.com/PiesP/probably-stolen-korean/issues/new?template=translation.yml) — 오역, 오탈자, 미번역, 어색한 말투, 글자 잘림이나 깨짐
 - [모드 작동 오류 신고](https://github.com/PiesP/probably-stolen-korean/issues/new?template=mod.yml) — 설치, 활성화, 한국어 전환, 실행 중 충돌
+- [기능 요청](https://github.com/PiesP/probably-stolen-korean/issues/new?template=feature_request.yml) — 모드를 사용하며 불편했던 점과 원하는 동작
+
+개발자 한 명이 AI를 활용해 모드를 관리합니다. 외부 Pull Request나 패치 파일은 받지 않습니다.
+오류와 개선 의견은 이슈로 알려 주세요. 개발자가 제보를 검토하고 직접 수정합니다.
+보안 문제는 [비공개로 신고](https://github.com/PiesP/probably-stolen-korean/security/advisories/new)해 주세요.
 
 게임과 모드 버전, 문제가 발생한 상황을 알려 주세요. 신고 내용은 공개되므로 스크린샷이나 오류 메시지에서 개인정보를 가려 주세요.
 
@@ -52,5 +57,5 @@ Windows용 Steam 게임 Probably Stolen의 메뉴, 아이템, 특전, 인물 대
 번역 데이터, 게임 원본과 스크린샷은 적용 대상에서 제외합니다. [권리 안내](NOTICE.md)를 참고하세요.
 
 번역 작업 파일은 공개하지 않습니다. 소스만으로는 정식 번역판을 만들 수 없으므로
-게임에서 사용할 때는 위의 설치 방법을 따르세요. 코드 검증 및 기여 방법은
+게임에서 사용할 때는 위의 설치 방법을 따르세요. 코드 검증과 빌드 방법은
 [개발 안내](CONTRIBUTING.md)에 정리했습니다.
