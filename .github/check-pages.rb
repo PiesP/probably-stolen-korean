@@ -11,7 +11,7 @@ expected = %w[
   README.md screenshots/01-news.jpg screenshots/02-trade.jpg
   .github/check-pages.rb .github/check-release.py .github/workflows/distribution.yml
   .github/ISSUE_TEMPLATE/config.yml .github/ISSUE_TEMPLATE/mod.yml
-  .github/ISSUE_TEMPLATE/translation.yml
+  .github/ISSUE_TEMPLATE/translation.yml .github/ISSUE_TEMPLATE/feature_request.yml
 ]
 def git(*args)
   output, status = Open3.capture2('git', *args)
@@ -45,7 +45,11 @@ expected.grep(/\.jpg$/).each do |path|
 end
 abort 'Blank issues enabled' unless YAML.safe_load_file("#{forms}/config.yml") == { 'blank_issues_enabled' => false }
 
-{ 'mod' => %w[symptom steps mods], 'translation' => %w[scene text suggestion] }.each do |key, ids|
+{
+  'mod' => %w[symptom steps mods],
+  'translation' => %w[scene text suggestion],
+  'feature_request' => %w[problem expected alternatives]
+}.each do |key, ids|
   url = "https://github.com/PiesP/probably-stolen-korean/issues/new?template=#{key}.yml"
   abort "Missing link: #{key}" unless readme.include?("](#{url})")
   form = YAML.safe_load_file("#{forms}/#{key}.yml")

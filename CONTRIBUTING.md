@@ -1,5 +1,11 @@
 # Development
 
+A single maintainer uses AI assistance to develop and review this mod.
+Use the [issue forms](https://github.com/PiesP/probably-stolen-korean/issues/new/choose)
+for bug reports, translation feedback and feature requests. External pull
+requests and patches are not accepted. The maintainer evaluates feedback
+and implements changes. Report vulnerabilities privately through GitHub Security.
+
 Run commands from the repository root on Debian or WSL with Bash, Git,
 Python 3.11+, Ruby 3.3 and .NET SDK 8. No game files or private inputs are
 needed for the following checks. The last command downloads the pinned
