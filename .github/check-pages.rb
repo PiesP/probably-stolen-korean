@@ -1,13 +1,13 @@
 require 'yaml'
-require 'digest'
 require 'open3'
 
 forms = '.github/ISSUE_TEMPLATE'
 expected = %w[
-  catalog/ko.json LICENSE NOTICE.md CONTRIBUTING.md .gitignore
+  catalog/ko.json catalog/ko.sha256 LICENSE NOTICE.md CONTRIBUTING.md .gitignore
   docs/README.ko.txt docs/github-release.ko.md mod/manifest.xml
   src/PanelText.cs src/ModEntry.cs src/Compatibility.cs tests/CompatibilityTests.cs
   tools/build.sh tools/check-generated.sh tools/catalog.py tools/update.py tools/package.py tools/smoke.py
+  tools/assets.py tools/publication.py tests/test_assets.py tests/test_publication.py
   tests/test_build.py tests/test_source.py tests/test_update.py tests/test_package.py
   README.md screenshots/01-news.jpg screenshots/02-trade.jpg
   .github/check-pages.rb .github/check-release.py .github/workflows/distribution.yml
@@ -26,15 +26,12 @@ files.each do |path|
   abort "Invalid file: #{path}" unless File.file?(path) && !File.symlink?(path)
   mode = git('ls-files', '-s', '--', path).split.first
   abort "Unexpected mode at #{path}" unless %w[100644 100755].include?(mode)
+  data = git('show', ":#{path}")
+  abort "Unstaged changes at #{path}" unless File.binread(path) == data.b
   next if path.end_with?('.jpg')
 
-  data = git('show', ":#{path}")
-  if path == 'catalog/ko.json'
-    # Only this reviewed export may contain source hashes or exceed 64 KiB.
-    digest = '2be5613c7cf479a70f934a2e007c6c362e90b8bd96c7b7515c243238d0462c16'
-    abort 'Unreviewed catalog export' unless Digest::SHA256.hexdigest(data) == digest
-    next
-  end
+  next if path == 'catalog/ko.json'
+
   abort "Invalid public text at #{path}" unless data.valid_encoding? && !data.include?("\0") &&
     data.bytesize <= 65536 && !data.start_with?('MZ', 'UnityFS', "PK\x03\x04")
   if data.match?(/"sourceHash"\s*:\s*"[0-9a-f]{64}"|"label\d+"\s*:\s*"/) ||
@@ -43,6 +40,8 @@ files.each do |path|
     abort "Private data at #{path}"
   end
 end
+
+abort 'Invalid staged catalog' unless system('python3', '-B', '-m', 'tools.publication')
 
 readme = File.read('README.md')
 abort 'Missing disclosure' unless readme.include?('개발, 번역, 검수, 테스트와 문서 작성에 AI를 사용했습니다.')
