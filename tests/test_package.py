@@ -1,6 +1,8 @@
+import io
 import tempfile
 import unittest
 import xml.etree.ElementTree as ET
+import zipfile
 from pathlib import Path
 
 from tools.catalog import record
@@ -90,3 +92,16 @@ class PackageTests(unittest.TestCase):
             with self.assertRaisesRegex(ValueError, "Refusing to replace"):
                 save(target, {"a.zip": b"new"})
             self.assertEqual((target / "a.zip").read_bytes(), b"original")
+
+    def test_unlisted_archive_data(self):
+        files = self.fixture()
+        raw = archive(files)
+        wrapped = io.BytesIO(raw)
+        with zipfile.ZipFile(wrapped, "a") as package:
+            package.comment = b"UnityFS\x00hidden"
+        for data in (raw + b"extra", b"extra" + raw, wrapped.getvalue()):
+            with (
+                self.subTest(size=len(data)),
+                self.assertRaisesRegex(ValueError, "archive data"),
+            ):
+                verify(data, files)

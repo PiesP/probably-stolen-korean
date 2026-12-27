@@ -3,6 +3,8 @@ import tempfile
 import unittest
 from pathlib import Path
 
+from test_assets import mod_fixture
+
 from tools import catalog
 from tools import publication as pub
 from tools.assets import DLL_PATH
@@ -91,7 +93,7 @@ class PublicationTests(unittest.TestCase):
 
     def test_original_in_release(self):
         phrase = self.row["source"]
-        payload = {DLL_PATH: phrase.encode("utf-16le")}
+        payload = {DLL_PATH: mod_fixture(phrase)}
         with self.assertRaisesRegex(ValueError, "Original English"):
             pub.check_originals(self.source, set(), payload)
         pub.check_originals(self.source, {phrase}, payload)
@@ -99,3 +101,92 @@ class PublicationTests(unittest.TestCase):
             pub.check_originals(
                 self.source, {phrase}, {**payload, "guide": phrase.encode()}
             )
+
+    def test_legitimate_korean_variants(self):
+        for text in (
+            "Steam UI 설정",
+            "Ctrl Shift 키",
+            "ㅋㅋㅋ",
+            "사용량: {0} MB",
+            "{0} / {1}",
+            "{0}%",
+            "10 mm",
+            "…",
+            "<color=#00ff00>정상</color>",
+            "단축키 <b>Ctrl</b> Tab",
+        ):
+            with self.subTest(text=text):
+                pub.check_text(text)
+
+    def test_markup_and_hidden_characters(self):
+        for text in (
+            "<b>문</i>",
+            "<i>문",
+            "문\u200b",
+            "문\ufeff",
+            "문\x85",
+            "문 <color=Source>내용</color>",
+            "문 Ｏｐｅｎ",
+            "문 AІ",
+            "문\ud800",
+        ):
+            with self.subTest(text=repr(text)), self.assertRaises(ValueError):
+                pub.check_text(text)
+
+    def test_original_boundaries(self):
+        for original, actual in (
+            ("Go home", "Go home"),
+            ("Wait!", "WAIT!"),
+            ("Wait!", "메뉴 Wait!"),
+            ("Wait!", "Notice: Wait!"),
+            ("Open the gate", "OPEN  THE\nGATE"),
+            ("Open the gate", "문 <b>Open</b> the gate!"),
+            ("Open the gate", "메뉴 Open the gate에서"),
+        ):
+            self.row["source"] = original
+            for member in (DLL_PATH, "guide"):
+                payload = {DLL_PATH: mod_fixture()}
+                payload[member] = (
+                    mod_fixture(actual) if member == DLL_PATH else actual.encode()
+                )
+                with (
+                    self.subTest(original=original, member=member),
+                    self.assertRaisesRegex(ValueError, "Original English"),
+                ):
+                    pub.check_originals(self.source, set(), payload)
+
+    def test_nonmatching_words_and_exact_matcher(self):
+        payload = {
+            DLL_PATH: mod_fixture("ReOpen the gates"),
+            "guide": b"Open the gatehouse",
+        }
+        pub.check_originals(self.source, set(), payload)
+        with self.assertRaisesRegex(ValueError, "Original English"):
+            pub.check_originals(
+                self.source,
+                {"Open the gate"},
+                {DLL_PATH: mod_fixture("Copy: Open the gate")},
+            )
+
+    def test_approved_tokens_cannot_reproduce_source(self):
+        self.row["source"] = "Steam UI"
+        self.entry = catalog.record(self.row, "메뉴 Steam UI", "draft")
+        with self.assertRaisesRegex(ValueError, "Original"):
+            pub.snapshot(self.source, {"Demo": {"key": self.entry}})
+
+    def test_managed_heap_boundaries(self):
+        for text in ("hello", "한" * 70):
+            metadata = pub.managed_metadata(mod_fixture(text))
+            self.assertEqual(list(pub.user_strings(metadata)), [text])
+            with self.assertRaisesRegex(ValueError, "Invalid managed"):
+                list(pub.user_strings(metadata[:33]))
+
+    def test_staged_binding(self):
+        data = catalog.read_json(Path("catalog/ko.json"))
+        pub.check_bindings(data)
+        row = next(iter(next(iter(data.values())).values()))
+        row["text"] = "번역 수정"
+        pub.check_bindings(data)
+        row["id"] += "0"
+        with self.assertRaisesRegex(ValueError, "catalog identifiers"):
+            pub.check_bindings(data)

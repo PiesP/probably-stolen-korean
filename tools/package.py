@@ -12,7 +12,7 @@ from collections import Counter
 from pathlib import Path
 
 from tools import publication
-from tools.assets import check_assets
+from tools.assets import check_archive, check_assets
 from tools.catalog import inputs, load_catalog, matches, read_json, sources
 
 MOD = "ProbablyStolenKorean"
@@ -98,6 +98,7 @@ def verify(data, files):
     with zipfile.ZipFile(io.BytesIO(data)) as package:
         if sorted(package.namelist()) != sorted(files):
             raise ValueError("Unexpected archive entries")
+        check_archive(package, len(data))
         for name, expected in files.items():
             if package.read(name) != expected:
                 raise ValueError(f"Archive mismatch for {name}")
