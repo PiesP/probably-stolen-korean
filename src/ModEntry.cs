@@ -111,7 +111,7 @@ namespace PiesP.Korean
             ModHook.OnModAssetsLoaded += AssetsLoaded;
         }
 
-        private static bool EnsureLanguage()
+        private bool EnsureLanguage()
         {
             if (!(Languages?.GetValue(null) is ValueTuple<string, string>[] options))
             {
@@ -121,8 +121,11 @@ namespace PiesP.Korean
 
             var updated = Compatibility.EnsureKorean(options, out int duplicates);
             if (updated != options) Languages.SetValue(null, updated);
-            if (duplicates != 0)
+            if (duplicates != 0 && !duplicate)
+            {
+                duplicate = true;
                 Log.LogWarning($"[PiesP-KO] {duplicates} duplicate Korean option(s). Keep only one base translation enabled.");
+            }
             return true;
         }
 
@@ -144,7 +147,7 @@ namespace PiesP.Korean
         {
             var menu = MainMenuUIController.Instance;
             if (!menu || !menu.localeDropdown || !enabled) return;
-            string message = problem ?? (duplicate ? "본편 한국어 모드는 하나만 켜고 다시 시작하세요." : null);
+            string message = problem ?? (duplicate ? "한국어가 중복 등록됐습니다. 본편 번역 모드는 하나만 켜 주세요." : null);
             if (message == null)
             {
                 if (notice) UnityEngine.Object.Destroy(notice);
@@ -159,7 +162,7 @@ namespace PiesP.Korean
                 box.SetParent(picker.transform.parent, false);
                 box.anchorMin = box.anchorMax = box.pivot = new Vector2(0.5f, 1);
                 box.anchoredPosition = new Vector2(0, -12);
-                box.sizeDelta = new Vector2(600, 54);
+                box.sizeDelta = new Vector2(650, 64);
                 var background = notice.GetComponent<UnityEngine.UI.Image>();
                 background.color = new Color(0.13f, 0.11f, 0.18f, 0.97f);
                 background.raycastTarget = false;
@@ -173,6 +176,9 @@ namespace PiesP.Korean
                 label.alignment = TMPro.TextAlignmentOptions.Center;
                 label.color = new Color(1, 0.88f, 0.56f);
                 label.fontSize = 19;
+                label.enableAutoSizing = true;
+                label.fontSizeMin = 16;
+                label.fontSizeMax = 19;
                 label.raycastTarget = false;
             }
             var text = notice.GetComponentInChildren<TMPro.TextMeshProUGUI>(true);
@@ -186,10 +192,10 @@ namespace PiesP.Korean
             problem = "언어 초기화 실패. 다른 모드를 끄고 다시 시작하세요.";
             foreach (var mod in ModLoader.Mods)
             {
-                if (mod.WorkshopId == 3844657455UL && !mod.IsEnabled && !string.IsNullOrEmpty(mod.LoadError) &&
+                if (Compatibility.IsSarronaLookupFailure(mod.WorkshopId, mod.IsEnabled, mod.LoadError) &&
                     ModHelper.IsModRunning("local.ko.crimestatusbar"))
                 {
-                    problem = "사로나 로드 실패. 수사 현황 바를 끄고 다시 시작해 보세요.";
+                    problem = "사로나 로드 실패. Steam 속성 → 창작마당에서\n사로나를 수사 현황 바 위로 옮긴 뒤 다시 시작하세요.";
                     break;
                 }
             }
@@ -199,7 +205,7 @@ namespace PiesP.Korean
 
         // A second mod can change the array after OnEnable or leave a blank TMP label.
         // Updating the displayed option must not invoke ChangeLanguage or save preferences.
-        private static void RefreshLanguageLabel()
+        private void RefreshLanguageLabel()
         {
             var menu = MainMenuUIController.Instance;
             if (!menu || !menu.localeDropdown || !EnsureLanguage()) return;
@@ -238,14 +244,19 @@ namespace PiesP.Korean
         {
             // A failed early lookup in another mod can leave Unity's operation
             // unfinished indefinitely. Never force completion or reset shared handles.
-            var deadline = Time.realtimeSinceStartup + 10f;
+            var deadline = Time.realtimeSinceStartup + Compatibility.TimeoutSeconds;
             var op = LocalizationSettings.InitializationOperation;
             while (enabled && op.IsValid() && !op.IsDone && Time.realtimeSinceStartup < deadline)
                 yield return null;
             if (!enabled) yield break;
             if (!op.IsValid() || !op.IsDone || op.Status != AsyncOperationStatus.Succeeded)
             {
-                InitializationFailed();
+                // The failed Unity handle can precede the first menu frame.
+                deadline = Time.realtimeSinceStartup + Compatibility.TimeoutSeconds;
+                while (enabled && (!MainMenuUIController.Instance || !MainMenuUIController.Instance.localeDropdown)
+                    && Time.realtimeSinceStartup < deadline)
+                    yield return null;
+                if (enabled) InitializationFailed();
                 yield break;
             }
             LocalizationSettings.SelectedLocaleChanged += Selected;
@@ -299,15 +310,19 @@ namespace PiesP.Korean
             int translated = 0, preserved = 0, filled = 0, failures = 0;
             // Retry only unavailable tables after a short delay. Never replay
             // successful tables over another mod's work during the same request.
-            for (int attempt = 0; attempt < 3 && pending.Count > 0; attempt++)
+            float deadline = Time.realtimeSinceStartup + Compatibility.TimeoutSeconds;
+            do
             {
-                if (attempt != 0) yield return new WaitForSecondsRealtime(attempt * 0.25f);
                 if (!enabled || request != generation) yield break;
                 var locales = LocalizationSettings.AvailableLocales;
                 var english = locales?.GetLocale("en");
                 var korean = locales?.GetLocale("ko");
                 var db = LocalizationSettings.StringDatabase;
-                if (english == null || korean == null || db == null) continue;
+                if (english == null || korean == null || db == null)
+                {
+                    yield return null;
+                    continue;
+                }
                 for (int i = pending.Count - 1; i >= 0; i--)
                 {
                     string table = pending[i];
@@ -315,9 +330,9 @@ namespace PiesP.Korean
                     {
                         var en = db.GetTableAsync(table, english);
                         var ko = db.GetTableAsync(table, korean);
-                        if (!en.IsValid() || !ko.IsValid() || !en.IsDone || !ko.IsDone ||
-                            en.Status != AsyncOperationStatus.Succeeded || ko.Status != AsyncOperationStatus.Succeeded)
-                            continue;
+                        if (!en.IsValid() || !ko.IsValid() || !en.IsDone || !ko.IsDone) continue;
+                        if (en.Status != AsyncOperationStatus.Succeeded || ko.Status != AsyncOperationStatus.Succeeded)
+                            throw new InvalidOperationException("Could not load localization tables");
                         var source = en.Result;
                         var target = ko.Result;
                         if (source == null || target == null) continue;
@@ -351,7 +366,9 @@ namespace PiesP.Korean
                     }
                     pending.RemoveAt(i);
                 }
-            }
+                if (pending.Count == 0) break;
+                yield return new WaitForSecondsRealtime(0.1f);
+            } while (Time.realtimeSinceStartup < deadline);
             if (!enabled || request != generation) yield break;
             int expected = Catalog.Rows.Count;
             bool complete = Compatibility.Complete(translated, preserved, expected, failures + pending.Count);

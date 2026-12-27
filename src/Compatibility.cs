@@ -28,6 +28,12 @@ namespace PiesP.Korean
         internal static bool IsBaseTranslation(ulong workshopId) =>
             workshopId == 3828896687UL || workshopId == 3828891515UL || workshopId == 3829266937UL;
 
+        internal static bool IsSarronaLookupFailure(ulong workshopId, bool running, string error) =>
+            workshopId == 3844657455UL && !running &&
+            error?.IndexOf("Attempting to use an invalid operation handle", StringComparison.Ordinal) >= 0;
+
+        internal const float TimeoutSeconds = 10f;
+
         internal static bool Preserve(string current, string english, string translation, bool reapplied) =>
             !string.IsNullOrWhiteSpace(current) &&
             (translation == null || (reapplied && current != english && current != translation));

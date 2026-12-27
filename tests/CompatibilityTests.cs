@@ -8,6 +8,12 @@ internal static class CompatibilityTests
     {
         KoreanOptions();
         KnownTranslationItems();
+        const string diagnostic = "Exception: Attempting to use an invalid operation handle";
+        Require(Compatibility.IsSarronaLookupFailure(3844657455, false, diagnostic), "Observed loading failure");
+        Require(!Compatibility.IsSarronaLookupFailure(3844657455, true, diagnostic), "Active mod");
+        Require(!Compatibility.IsSarronaLookupFailure(3844657455, false, "Unapproved"), "Unrelated refusal");
+        Require(!Compatibility.IsSarronaLookupFailure(3844657455, false, null), "Disabled mod");
+        Require(!Compatibility.IsSarronaLookupFailure(1, false, diagnostic), "Different mod");
         ExistingTranslations();
         Coverage();
         Console.WriteLine("Compatibility tests passed.");
