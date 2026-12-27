@@ -11,7 +11,9 @@ import zipfile
 from collections import Counter
 from pathlib import Path
 
-from tools.catalog import inputs, load_catalog, matches, sources
+from tools import publication
+from tools.assets import check_assets
+from tools.catalog import inputs, load_catalog, matches, read_json, sources
 
 MOD = "ProbablyStolenKorean"
 DLL = MOD + ".dll"
@@ -47,10 +49,14 @@ def check_game(game):
     if digest((data / "Managed/Assembly-CSharp.dll").read_bytes()) != ASSEMBLY:
         raise ValueError("Unexpected game assembly")
     source = sources(data / "StreamingAssets/aa/StandaloneWindows64")
-    counts = check_coverage(source, load_catalog(inputs() / "ko.json"))
+    entries = load_catalog(inputs() / "ko.json")
+    counts = check_coverage(source, entries)
+    publication.check_snapshot(Path("."), publication.snapshot(source, entries))
+    matchers = publication.check_panel(read_json(inputs() / "panel.json"))
     if len(source) != 14 or counts.total() != 7438:
         raise ValueError("Recheck release coverage and documentation")
     print(f"Steam {BUILD}, Assembly-CSharp {ASSEMBLY}, {dict(counts)}", flush=True)
+    return source, matchers
 
 
 def payload(root):
@@ -141,7 +147,10 @@ def release_identity(files):
 
 def main():
     head = revision()
-    check_game(Path(os.environ.get("GAME_DIR") or DEFAULT).resolve())
+    inputs_before = {
+        name: (inputs() / name).read_bytes() for name in ("ko.json", "panel.json")
+    }
+    source, matchers = check_game(Path(os.environ.get("GAME_DIR") or DEFAULT).resolve())
     build = subprocess.run(
         ["bash", "tools/build.sh"],
         check=False,
@@ -155,7 +164,13 @@ def main():
     )
     root = Path("dist") / MOD
     files = payload(root)
+    if any(
+        (inputs() / name).read_bytes() != raw for name, raw in inputs_before.items()
+    ):
+        raise ValueError("Translation inputs changed during build")
     verify_build(root, files, build.stdout)
+    check_assets(files)
+    publication.check_originals(source, matchers, files)
     channel, name = release_identity(files)
     data = archive(files)
     verify(data, files)

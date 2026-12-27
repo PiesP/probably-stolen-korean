@@ -26,7 +26,7 @@ Use the Korean issue forms linked in the README for individual corrections.
 
 ## Korean catalog
 
-[The v0.8.7 snapshot](catalog/ko.json) covers 7,438 entries in 14 tables
+[The Korean snapshot](catalog/ko.json) covers 7,438 entries in 14 tables
 for game build 27617545. Look up a table, then a string key. Each record
 contains only the numeric ID as a string (`id`), a fingerprint of the source
 and context (`sourceHash`) and the Korean translation (`text`). Keep IDs as
@@ -35,12 +35,22 @@ strings to avoid rounding. See [rights and attribution](NOTICE.md).
 For corrections, report the table and key if known, the displayed Korean
 text and the scene. Do not attach game files or paste source tables.
 
-Before updating the snapshot, verify the release inputs against the pinned
-game bundles. Export only the three fields above under each table and key.
-Check coverage, IDs, fingerprints, formatting and possible English source
-matches, including unchanged strings. Review the exact staged bytes before
-updating the SHA-256 in `.github/check-pages.rb`. The pin detects changes
-to the reviewed export. It cannot establish permission for a new export.
+The maintainer candidate workflow generates the snapshot and its
+[version and SHA-256](catalog/ko.sha256) from the same verified inputs as
+the mod. Review both files in the release PR. The snapshot follows the
+manifest version, which can be ahead of the live download during rollout.
+Run the Ruby check with all intended changes staged. It checks the staged
+version, digest, schema, counts, markup and reviewed Latin fragments. Never
+regenerate the digest by hand to clear an error.
+
+Before pushing, run the full local candidate check with pinned game data.
+It compares the entire export with the working records, checks source
+fingerprints and formatting, and screens the package for English source
+phrases and embedded assets. Only the reviewed runtime UI matchers are
+exempt from the source phrase check in the DLL. Review new names, units,
+markup and legitimate unchanged labels individually. Public CI cannot
+compare against a private game installation. A checksum alone cannot
+detect an unsafe export with a newly computed checksum.
 
 ## Local compiler check
 

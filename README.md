@@ -74,7 +74,8 @@ Windows 102-REV2에서 [수사 현황 바](https://steamcommunity.com/sharedfile
 
 ## 한국어 번역 카탈로그
 
-[v0.8.7 한국어 번역 카탈로그](catalog/ko.json)에서 14개 표의 7,438개 항목을 확인할 수 있습니다.
+[한국어 번역 카탈로그](catalog/ko.json)에서 14개 표의 7,438개 항목을 확인할 수 있습니다.
+[카탈로그 버전과 SHA-256](catalog/ko.sha256)을 확인하세요. 새 버전을 준비할 때는 설치용 모드보다 카탈로그가 먼저 갱신될 수 있습니다.
 파일이 크므로 GitHub에서 미리 보이지 않으면 **Raw**로 열어 한국어 문구를 검색하세요.
 [번역 오류를 제보](https://github.com/PiesP/probably-stolen-korean/issues/new?template=translation.yml)할 때
 표 이름과 문자열 키를 함께 적어 주시면 해당 문구를 찾는 데 도움이 됩니다.

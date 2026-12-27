@@ -3,6 +3,7 @@
 import hashlib
 import io
 import os
+import sys
 import urllib.request
 import xml.etree.ElementTree as ET
 import zipfile
@@ -31,10 +32,13 @@ def verify(data, sums):
         or hashlib.sha256(data).hexdigest() != SHA256
     ):
         raise ValueError("Release checksum mismatch")
+    from tools.assets import check_assets
+
     with zipfile.ZipFile(io.BytesIO(data)) as package:
         expected = [f"{MOD}/{MOD}.dll", f"{MOD}/manifest.xml", "README.ko.txt"]
         if sorted(package.namelist()) != sorted(expected) or package.testzip():
             raise ValueError("Unexpected archive contents")
+        check_assets({name: package.read(name) for name in expected})
         root = ET.fromstring(package.read(expected[1]))
         if (
             root.findtext("ID") != "piesp_probably_stolen_korean"
@@ -51,6 +55,8 @@ def verify(data, sums):
 
 
 if __name__ == "__main__":
+    if Path(__file__).parent.name == ".github":
+        sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
     if f"]({BASE}/tag/{LIVE[0]})" not in Path("README.md").read_text():
         raise SystemExit("README release link mismatch")
     if os.getenv("GITHUB_EVENT_NAME") == "release":
