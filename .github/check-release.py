@@ -9,22 +9,31 @@ import zipfile
 from pathlib import Path
 
 BASE = "https://github.com/PiesP/probably-stolen-korean/releases"
-TAG = "v0.8.5"
-SHA256 = "a7fcd5a7c3e54e58c0f7924d6b69ef9dbd39c2c5c81e458bb163cb02106dc3c9"
+TAG = "v0.8.6"
+SHA256 = "ae6cb8e52f504138e19021bce300118cd57f4e7cc1d80b34479cfe8d409ed705"
 MOD = "ProbablyStolenKorean"
 GAME_VERSION = "1.0.2.2"
 # During rollout only, replace LIVE with the previous published tuple.
-LIVE = (TAG, SHA256, GAME_VERSION)
+LIVE = (
+    "v0.8.5",
+    "a7fcd5a7c3e54e58c0f7924d6b69ef9dbd39c2c5c81e458bb163cb02106dc3c9",
+    "1.0.2.2",
+)
 
 
 def download(name):
-    with urllib.request.urlopen(f"{BASE}/download/{TAG}/{name}", timeout=30) as response:
+    with urllib.request.urlopen(
+        f"{BASE}/download/{TAG}/{name}", timeout=30
+    ) as response:
         return response.read(4 * 1024 * 1024)
 
 
 def verify(data, sums):
     name = f"{MOD}-{TAG}.zip"
-    if sums != f"{SHA256}  {name}\n".encode() or hashlib.sha256(data).hexdigest() != SHA256:
+    if (
+        sums != f"{SHA256}  {name}\n".encode()
+        or hashlib.sha256(data).hexdigest() != SHA256
+    ):
         raise ValueError("Release checksum mismatch")
     with zipfile.ZipFile(io.BytesIO(data)) as package:
         expected = [f"{MOD}/{MOD}.dll", f"{MOD}/manifest.xml", "README.ko.txt"]
