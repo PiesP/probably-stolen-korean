@@ -14,7 +14,7 @@ Windows용 Steam 게임 Probably Stolen의 메뉴, 아이템, 특전, 인물 대
 
 ### GitHub 수동 설치
 
-1. [v0.8.5 정식 버전과 설치·업데이트 안내](https://github.com/PiesP/probably-stolen-korean/releases/tag/v0.8.5)의 **Assets**에서 `ProbablyStolenKorean-v0.8.5.zip`과 `SHA256SUMS.txt`를 받아 파일을 확인하세요. **Source code**에는 설치용 모드가 없습니다.
+1. [v0.8.6 정식 버전과 설치·업데이트 안내](https://github.com/PiesP/probably-stolen-korean/releases/tag/v0.8.6)의 **Assets**에서 `ProbablyStolenKorean-v0.8.6.zip`과 `SHA256SUMS.txt`를 받아 파일을 확인하세요. **Source code**에는 설치용 모드가 없습니다.
 2. 게임을 종료하고 압축을 푼 뒤 `ProbablyStolenKorean` 폴더만 게임 폴더의 `Mods` 안에 복사하세요. 게임을 실행하고 **Mods → Probably Stolen Korean (PiesP)**을 선택하세요.
 
 ### 활성화와 언어 선택
