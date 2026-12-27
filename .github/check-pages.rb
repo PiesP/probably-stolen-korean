@@ -5,7 +5,7 @@ forms = '.github/ISSUE_TEMPLATE'
 expected = %w[
   LICENSE NOTICE.md CONTRIBUTING.md .gitignore
   docs/README.ko.txt docs/github-release.ko.md mod/manifest.xml
-  src/PanelText.cs src/ModEntry.cs
+  src/PanelText.cs src/ModEntry.cs src/Compatibility.cs tests/CompatibilityTests.cs
   tools/build.sh tools/check-generated.sh tools/catalog.py tools/update.py tools/package.py tools/smoke.py
   tests/test_build.py tests/test_source.py tests/test_update.py tests/test_package.py
   README.md screenshots/01-news.jpg screenshots/02-trade.jpg

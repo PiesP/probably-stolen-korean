@@ -24,7 +24,7 @@ for lib in mscorlib netstandard System System.Core Assembly-CSharp UnityEngine U
 done
 dotnet "$sdk/Roslyn/bincore/csc.dll" -noconfig -nostdlib -nologo -target:library -langversion:9 \
     -deterministic -optimize+ -warnaserror+ "-pathmap:$stage=$PWD/.local/cache" \
-    "${refs[@]}" src/ModEntry.cs "$stage/PanelText.cs" "$stage/Catalog.cs" \
+    "${refs[@]}" src/ModEntry.cs src/Compatibility.cs "$stage/PanelText.cs" "$stage/Catalog.cs" \
     "-out:$stage/ProbablyStolenKorean.dll"
 if [[ ${1:-} == --check ]]; then
     echo "Runtime compiled with synthetic inputs. No mod installed or published."

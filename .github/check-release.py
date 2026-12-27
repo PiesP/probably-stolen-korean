@@ -9,12 +9,16 @@ import zipfile
 from pathlib import Path
 
 BASE = "https://github.com/PiesP/probably-stolen-korean/releases"
-TAG = "v0.8.6"
-SHA256 = "ae6cb8e52f504138e19021bce300118cd57f4e7cc1d80b34479cfe8d409ed705"
+TAG = "v0.8.7"
+SHA256 = "ba61cab1c5a6a9d9b5b82e8afdb72ceb30e3ee92f3038ab85a70fb39c427da4d"
 MOD = "ProbablyStolenKorean"
 GAME_VERSION = "1.0.2.2"
 # During rollout only, replace LIVE with the previous published tuple.
-LIVE = (TAG, SHA256, GAME_VERSION)
+LIVE = (
+    "v0.8.6",
+    "ae6cb8e52f504138e19021bce300118cd57f4e7cc1d80b34479cfe8d409ed705",
+    "1.0.2.2",
+)
 
 
 def download(name):
