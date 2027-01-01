@@ -15,6 +15,7 @@ EXPECTED = (
     ".github/ISSUE_TEMPLATE/translation.yml",
     ".github/check-pages.py",
     ".github/check-release.py",
+    ".github/workflows/codeql.yml",
     ".github/workflows/distribution.yml",
     ".gitignore",
     "CONTRIBUTING.md",
